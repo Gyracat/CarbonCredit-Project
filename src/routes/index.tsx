@@ -1,6 +1,9 @@
-import { createFileRoute } from "@tanstack/react-router";
-import { Link } from "@tanstack/react-router";
+import { createFileRoute, Link } from "@tanstack/react-router";
 import { CountUp } from "@/components/landing/count-up";
+import { SiteNav, SiteFooter } from "@/components/landing/site-chrome";
+import { useQuery } from "@tanstack/react-query";
+import { useServerFn } from "@tanstack/react-start";
+import { getActiveFires } from "@/lib/fire-alerts.functions";
 import {
   Sprout,
   Map as MapIcon,
@@ -11,7 +14,6 @@ import {
   Search,
   Award,
   Satellite,
-  Wallet,
   CheckCircle2,
   Lock,
 } from "lucide-react";
@@ -31,38 +33,15 @@ export const Route = createFileRoute("/")({
 function Index() {
   return (
     <div className="min-h-screen bg-naturebag text-foreground antialiased">
-      <Navbar />
+      <SiteNav />
       <Hero />
       <MetricsStrip />
       <Pillars />
       <Ecosystems />
       <Marketplace />
       <HowItWorks />
-      <Footer />
+      <SiteFooter />
     </div>
-  );
-}
-
-function Navbar() {
-  return (
-    <nav className="sticky top-0 z-50 border-b border-border bg-white/90 backdrop-blur">
-      <div className="mx-auto flex max-w-7xl items-center justify-between px-6 py-4">
-        <Link to="/" className="flex items-center gap-2 text-2xl font-extrabold tracking-tight">
-          <Sprout className="size-6 text-forest" />
-          <span className="text-forest">Carbon<span className="text-sky">Maps</span></span>
-        </Link>
-        <div className="hidden gap-8 font-medium text-muted-foreground md:flex">
-          <a href="#home" className="transition hover:text-forest">Home</a>
-          <a href="#map" className="transition hover:text-forest">Interactive Map</a>
-          <a href="#marketplace" className="transition hover:text-forest">Marketplace</a>
-          <a href="#alerts" className="transition hover:text-forest">Disaster Alerts</a>
-        </div>
-        <button className="inline-flex items-center gap-2 rounded-full bg-forest px-5 py-2.5 text-sm font-semibold text-white shadow-md transition hover:bg-forest-deep">
-          <Wallet className="size-4" />
-          Connect Wallet
-        </button>
-      </div>
-    </nav>
   );
 }
 
@@ -81,18 +60,18 @@ function Hero() {
           deforestation integrity loss with automated AI disaster checks.
         </p>
         <div className="flex flex-col gap-3 pt-2 sm:flex-row sm:gap-4">
-          <a
-            href="#map"
+          <Link
+            to="/marketplace"
             className="rounded-xl bg-forest px-8 py-3.5 text-center font-semibold text-white shadow-lg transition hover:bg-forest-deep"
           >
-            Launch Interactive Map
-          </a>
-          <a
-            href="#marketplace"
+            Explore Marketplace
+          </Link>
+          <Link
+            to="/marketplace"
             className="rounded-xl border-2 border-border px-8 py-3.5 text-center font-semibold text-foreground transition hover:border-forest hover:text-forest"
           >
-            Explore Marketplace
-          </a>
+            Browse Projects
+          </Link>
         </div>
       </div>
       <div className="relative flex h-80 items-center justify-center overflow-hidden rounded-3xl border border-emerald-200/50 bg-gradient-to-br from-emerald-50 to-emerald-100 p-8 shadow-inner lg:h-96">
@@ -119,6 +98,16 @@ function Hero() {
 }
 
 function MetricsStrip() {
+  const fetcher = useServerFn(getActiveFires);
+  const { data } = useQuery({
+    queryKey: ["nasa-fires"],
+    queryFn: () => fetcher(),
+    staleTime: 10 * 60 * 1000,
+    refetchOnWindowFocus: false,
+  });
+  const fireCount = data?.events?.length ?? 0;
+  const hasFires = fireCount > 0;
+
   return (
     <section className="border-y border-border bg-white py-12">
       <div className="mx-auto max-w-7xl px-6">
@@ -134,11 +123,19 @@ function MetricsStrip() {
             footer={<span className="text-xs font-medium text-forest">✓ Verified via LiDAR</span>}
           />
           <MetricCard
-            icon={<Flame className="size-6 text-sky" />}
-            iconBg="bg-sky-100"
-            label="Active Fire Alerts"
-            value={<span className="text-emerald-600"><CountUp end={0} /> Active Alerts</span>}
-            footer={<span className="text-xs font-medium text-emerald-600">● Forest System Secure</span>}
+            icon={<Flame className={`size-6 ${hasFires ? "text-alert" : "text-emerald-600"}`} />}
+            iconBg={hasFires ? "bg-red-100" : "bg-emerald-100"}
+            label="Active Wildfire Events (NASA)"
+            value={
+              <span className={hasFires ? "text-alert" : "text-emerald-600"}>
+                <CountUp end={fireCount} /> {fireCount === 1 ? "Event" : "Events"}
+              </span>
+            }
+            footer={
+              <span className={`text-xs font-medium ${hasFires ? "text-alert" : "text-emerald-600"}`}>
+                ● Live from NASA EONET · last 10 days
+              </span>
+            }
           />
           <MetricCard
             icon={<LinkIcon className="size-6 text-sky" />}
@@ -254,12 +251,17 @@ function Marketplace() {
           <h2 className="text-3xl font-bold tracking-tight text-foreground">Carbon Credits Marketplace</h2>
           <p className="mt-1 text-muted-foreground">Invest directly in audited carbon reduction land projects.</p>
         </div>
-        <a href="#marketplace" className="hidden font-semibold text-forest hover:underline sm:block">
+        <Link to="/marketplace" className="hidden font-semibold text-forest hover:underline sm:block">
           View All Assets →
-        </a>
+        </Link>
       </div>
       <div className="grid gap-8 sm:grid-cols-2 lg:grid-cols-3">
         {featured.map((p) => <ProjectCard key={p.name} project={p} />)}
+      </div>
+      <div className="mt-8 text-center">
+        <Link to="/marketplace" className="inline-block rounded-xl bg-forest px-6 py-3 text-sm font-semibold text-white shadow-md transition hover:bg-forest-deep">
+          See all listings →
+        </Link>
       </div>
     </section>
   );
@@ -339,12 +341,3 @@ function HowItWorks() {
   );
 }
 
-function Footer() {
-  return (
-    <footer className="border-t border-border bg-white py-8">
-      <div className="mx-auto max-w-7xl px-6 text-center text-sm text-muted-foreground">
-        © 2026 CarbonMaps Protocol. All rights reserved.
-      </div>
-    </footer>
-  );
-}
