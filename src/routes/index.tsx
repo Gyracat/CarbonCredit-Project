@@ -142,7 +142,7 @@ function MetricsStrip() {
             iconBg="bg-sky-100"
             label="Latest Green NFT"
             value={<>Minted #<CountUp end={4092} /></>}
-            footer={<span className="text-xs font-medium text-sky">Deployed on Polygon (MATIC)</span>}
+            footer={<span className="text-xs font-medium text-sky">Issued as verified carbon receipts</span>}
           />
         </div>
       </div>
@@ -238,9 +238,9 @@ type Project = {
 };
 
 const featured: Project[] = [
-  { name: "Borneo Carbon Preservation", emoji: "🌲", band: "bg-emerald-800", area: "45,000 Ha", cct: "150,000 CCT", price: "4,500 MATIC", status: "verified" },
-  { name: "Sumatra Re-forestation",     emoji: "🪵", band: "bg-amber-800",   area: "12,000 Ha", price: "1,200 MATIC", status: "paused", statusText: "Anomaly Detected" },
-  { name: "Amazon Mangrove Restoration", emoji: "🌿", band: "bg-teal-800",    area: "25,000 Ha", cct: "95,000 CCT",  price: "3,100 MATIC", status: "verified" },
+  { name: "Borneo Carbon Preservation", emoji: "🌲", band: "bg-emerald-800", area: "45,000 Ha", cct: "150,000 CCT", price: "$4,500 USD", status: "verified" },
+  { name: "Sumatra Re-forestation",     emoji: "🪵", band: "bg-amber-800",   area: "12,000 Ha", price: "$1,200 USD", status: "paused", statusText: "Anomaly Detected" },
+  { name: "Amazon Mangrove Restoration", emoji: "🌿", band: "bg-teal-800",    area: "25,000 Ha", cct: "95,000 CCT",  price: "$3,100 USD", status: "verified" },
 ];
 
 function Marketplace() {

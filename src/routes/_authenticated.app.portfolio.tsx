@@ -3,7 +3,7 @@ import { useQuery } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
 import { getMyPurchases } from "@/lib/purchases.functions";
 import { SiteNav, SiteFooter } from "@/components/landing/site-chrome";
-import { ArrowUpRight, Leaf } from "lucide-react";
+import { Leaf, Receipt } from "lucide-react";
 
 export const Route = createFileRoute("/_authenticated/app/portfolio")({
   head: () => ({
@@ -22,10 +22,10 @@ function PortfolioPage() {
   const totals = (data ?? []).reduce(
     (acc, t) => {
       acc.cct += Number(t.volume_cct);
-      acc.matic += Number(t.total_matic);
+      acc.usd += Number(t.total_matic);
       return acc;
     },
-    { cct: 0, matic: 0 },
+    { cct: 0, usd: 0 },
   );
 
   return (
@@ -39,7 +39,7 @@ function PortfolioPage() {
 
         <div className="mb-6 grid gap-4 sm:grid-cols-3">
           <KPI label="Total credits owned" value={`${totals.cct.toLocaleString()} CCT`} icon={<Leaf className="size-5 text-forest" />} />
-          <KPI label="Total spent" value={`${totals.matic.toLocaleString()} MATIC`} />
+          <KPI label="Total spent" value={`$${totals.usd.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`} />
           <KPI label="CO₂e offset" value={`${totals.cct.toLocaleString()} t`} />
         </div>
 
@@ -69,7 +69,7 @@ function PortfolioPage() {
                   <th className="px-4 py-3">Price</th>
                   <th className="px-4 py-3">Total</th>
                   <th className="px-4 py-3">Date</th>
-                  <th className="px-4 py-3">Tx</th>
+                  <th className="px-4 py-3">Receipt</th>
                 </tr>
               </thead>
               <tbody>
@@ -87,14 +87,13 @@ function PortfolioPage() {
                         </div>
                       </td>
                       <td className="px-4 py-3 font-medium">{Number(t.volume_cct).toLocaleString()} CCT</td>
-                      <td className="px-4 py-3 text-muted-foreground">{Number(t.unit_price_matic)} MATIC</td>
-                      <td className="px-4 py-3 font-bold text-forest">{Number(t.total_matic)} MATIC</td>
+                      <td className="px-4 py-3 text-muted-foreground">${Number(t.unit_price_matic).toFixed(2)}</td>
+                      <td className="px-4 py-3 font-bold text-forest">${Number(t.total_matic).toFixed(2)}</td>
                       <td className="px-4 py-3 text-muted-foreground">{new Date(t.created_at).toLocaleString()}</td>
                       <td className="px-4 py-3">
-                        <a href={`https://polygonscan.com/tx/${t.tx_hash}`} target="_blank" rel="noopener noreferrer"
-                          className="inline-flex items-center gap-1 font-mono text-xs text-sky hover:underline">
-                          {t.tx_hash.slice(0, 8)}…<ArrowUpRight className="size-3" />
-                        </a>
+                        <span className="inline-flex items-center gap-1 font-mono text-xs text-muted-foreground">
+                          <Receipt className="size-3" /> #{t.tx_hash.slice(2, 10).toUpperCase()}
+                        </span>
                       </td>
                     </tr>
                   );

@@ -52,7 +52,7 @@ function MarketplacePage() {
           <div>
             <h1 className="text-3xl font-bold tracking-tight text-foreground">Carbon Credits Marketplace</h1>
             <p className="mt-1 text-muted-foreground">
-              {listings.length} verified projects · pricing in MATIC · transactions recorded on Lovable Cloud
+              {listings.length} verified projects · pay with card or Apple Pay · transactions on Lovable Cloud
             </p>
           </div>
           <span className="rounded-full bg-emerald-100 px-3 py-1 text-xs font-semibold text-forest">
@@ -138,7 +138,7 @@ function ListingCard({ l }: { l: MarketplaceListing }) {
         <div className="flex items-end justify-between pt-1">
           <div>
             <span className="block text-xs text-muted-foreground">Price / CCT</span>
-            <span className="text-lg font-extrabold text-foreground">{l.price_matic} MATIC</span>
+            <span className="text-lg font-extrabold text-foreground">${Number(l.price_matic).toFixed(2)} <span className="text-sm font-medium text-muted-foreground">USD</span></span>
           </div>
           <span className={`rounded-xl px-3 py-2 text-xs font-semibold ${paused ? "bg-gray-200 text-muted-foreground" : "bg-forest text-white group-hover:bg-forest-deep"}`}>
             {paused ? "Trading locked" : "View & buy →"}
