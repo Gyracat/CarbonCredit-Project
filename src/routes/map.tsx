@@ -90,8 +90,7 @@ function MapPage() {
       if (!showFires || fires.length === 0) return;
 
       const pts = fires.map((f) => [f.lat as number, f.lng as number, 0.8] as [number, number, number]);
-      // @ts-expect-error leaflet.heat augments L
-      fireLayerRef.current = L.heatLayer(pts, {
+      fireLayerRef.current = (L as any).heatLayer(pts, {
         radius: 28,
         blur: 22,
         maxZoom: 6,
@@ -135,8 +134,7 @@ function MapPage() {
       const pts = projects.map(
         (p) => [p.lat, p.lng, Math.max(0.15, p.carbon_ton / maxC)] as [number, number, number],
       );
-      // @ts-expect-error leaflet.heat augments L
-      carbonLayerRef.current = L.heatLayer(pts, {
+      carbonLayerRef.current = (L as any).heatLayer(pts, {
         radius: 38,
         blur: 30,
         maxZoom: 6,
