@@ -42,6 +42,8 @@ export function SiteNav() {
         <div className="hidden gap-7 text-sm font-medium text-muted-foreground md:flex">
           <Link to="/" className="transition hover:text-forest">Home</Link>
           <Link to="/marketplace" className="transition hover:text-forest" activeProps={{ className: "text-forest" }}>Marketplace</Link>
+          <Link to="/map" className="transition hover:text-forest" activeProps={{ className: "text-forest" }}>Map</Link>
+          <Link to="/standards" className="transition hover:text-forest" activeProps={{ className: "text-forest" }}>Standards</Link>
           {user && (
             <Link to="/app/portfolio" className="transition hover:text-forest" activeProps={{ className: "text-forest" }}>Portfolio</Link>
           )}

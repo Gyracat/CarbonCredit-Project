@@ -9,16 +9,28 @@
 // Additionally, you should also exclude this file from your linter and/or formatter to prevent it from being checked or modified.
 
 import { Route as rootRouteImport } from './routes/__root'
+import { Route as StandardsRouteImport } from './routes/standards'
 import { Route as MarketplaceRouteImport } from './routes/marketplace'
+import { Route as MapRouteImport } from './routes/map'
 import { Route as AuthRouteImport } from './routes/auth'
 import { Route as AuthenticatedRouteImport } from './routes/_authenticated'
 import { Route as IndexRouteImport } from './routes/index'
 import { Route as MarketplaceProjectIdRouteImport } from './routes/marketplace.$projectId'
 import { Route as AuthenticatedAppPortfolioRouteImport } from './routes/_authenticated.app.portfolio'
 
+const StandardsRoute = StandardsRouteImport.update({
+  id: '/standards',
+  path: '/standards',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const MarketplaceRoute = MarketplaceRouteImport.update({
   id: '/marketplace',
   path: '/marketplace',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const MapRoute = MapRouteImport.update({
+  id: '/map',
+  path: '/map',
   getParentRoute: () => rootRouteImport,
 } as any)
 const AuthRoute = AuthRouteImport.update({
@@ -50,14 +62,18 @@ const AuthenticatedAppPortfolioRoute =
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
   '/auth': typeof AuthRoute
+  '/map': typeof MapRoute
   '/marketplace': typeof MarketplaceRouteWithChildren
+  '/standards': typeof StandardsRoute
   '/marketplace/$projectId': typeof MarketplaceProjectIdRoute
   '/app/portfolio': typeof AuthenticatedAppPortfolioRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
   '/auth': typeof AuthRoute
+  '/map': typeof MapRoute
   '/marketplace': typeof MarketplaceRouteWithChildren
+  '/standards': typeof StandardsRoute
   '/marketplace/$projectId': typeof MarketplaceProjectIdRoute
   '/app/portfolio': typeof AuthenticatedAppPortfolioRoute
 }
@@ -66,7 +82,9 @@ export interface FileRoutesById {
   '/': typeof IndexRoute
   '/_authenticated': typeof AuthenticatedRouteWithChildren
   '/auth': typeof AuthRoute
+  '/map': typeof MapRoute
   '/marketplace': typeof MarketplaceRouteWithChildren
+  '/standards': typeof StandardsRoute
   '/marketplace/$projectId': typeof MarketplaceProjectIdRoute
   '/_authenticated/app/portfolio': typeof AuthenticatedAppPortfolioRoute
 }
@@ -75,14 +93,18 @@ export interface FileRouteTypes {
   fullPaths:
     | '/'
     | '/auth'
+    | '/map'
     | '/marketplace'
+    | '/standards'
     | '/marketplace/$projectId'
     | '/app/portfolio'
   fileRoutesByTo: FileRoutesByTo
   to:
     | '/'
     | '/auth'
+    | '/map'
     | '/marketplace'
+    | '/standards'
     | '/marketplace/$projectId'
     | '/app/portfolio'
   id:
@@ -90,7 +112,9 @@ export interface FileRouteTypes {
     | '/'
     | '/_authenticated'
     | '/auth'
+    | '/map'
     | '/marketplace'
+    | '/standards'
     | '/marketplace/$projectId'
     | '/_authenticated/app/portfolio'
   fileRoutesById: FileRoutesById
@@ -99,16 +123,32 @@ export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
   AuthenticatedRoute: typeof AuthenticatedRouteWithChildren
   AuthRoute: typeof AuthRoute
+  MapRoute: typeof MapRoute
   MarketplaceRoute: typeof MarketplaceRouteWithChildren
+  StandardsRoute: typeof StandardsRoute
 }
 
 declare module '@tanstack/react-router' {
   interface FileRoutesByPath {
+    '/standards': {
+      id: '/standards'
+      path: '/standards'
+      fullPath: '/standards'
+      preLoaderRoute: typeof StandardsRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/marketplace': {
       id: '/marketplace'
       path: '/marketplace'
       fullPath: '/marketplace'
       preLoaderRoute: typeof MarketplaceRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/map': {
+      id: '/map'
+      path: '/map'
+      fullPath: '/map'
+      preLoaderRoute: typeof MapRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/auth': {
@@ -177,7 +217,9 @@ const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
   AuthenticatedRoute: AuthenticatedRouteWithChildren,
   AuthRoute: AuthRoute,
+  MapRoute: MapRoute,
   MarketplaceRoute: MarketplaceRouteWithChildren,
+  StandardsRoute: StandardsRoute,
 }
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)
