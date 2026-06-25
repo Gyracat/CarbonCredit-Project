@@ -84,3 +84,36 @@ export const getProjectDetail = createServerFn({ method: "GET" })
       .eq("listed", true);
     return { project, credits: credits ?? [] };
   });
+
+export type ProjectGeoPoint = {
+  id: string;
+  name: string;
+  ecosystem: string;
+  lat: number;
+  lng: number;
+  carbon_ton: number;
+  area_ha: number;
+  status: string;
+};
+
+export const getProjectGeoPoints = createServerFn({ method: "GET" }).handler(async () => {
+  const supa = publicClient();
+  const { data, error } = await supa
+    .from("projects")
+    .select("id, name, ecosystem, lat, lng, carbon_ton, area_ha, status")
+    .not("lat", "is", null)
+    .not("lng", "is", null);
+  if (error) throw new Error(error.message);
+  return (data ?? [])
+    .filter((p) => p.lat !== null && p.lng !== null)
+    .map<ProjectGeoPoint>((p) => ({
+      id: p.id,
+      name: p.name,
+      ecosystem: String(p.ecosystem),
+      lat: Number(p.lat),
+      lng: Number(p.lng),
+      carbon_ton: Number(p.carbon_ton ?? 0),
+      area_ha: Number(p.area_ha ?? 0),
+      status: String(p.status),
+    }));
+});

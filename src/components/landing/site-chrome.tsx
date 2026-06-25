@@ -1,14 +1,12 @@
 import { Link, useNavigate } from "@tanstack/react-router";
-import { Sprout, Wallet, LogOut, UserRound } from "lucide-react";
+import { Sprout, LogOut, UserRound } from "lucide-react";
 import { useEffect, useState } from "react";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/lib/use-auth";
-import { useWallet, connectWallet, disconnectWallet, shortAddress } from "@/lib/wallet-store";
 import { toast } from "sonner";
 
 export function SiteNav() {
   const { user, loading } = useAuth();
-  const wallet = useWallet();
   const navigate = useNavigate();
   const [open, setOpen] = useState(false);
 
@@ -22,14 +20,8 @@ export function SiteNav() {
 
   async function signOut() {
     await supabase.auth.signOut();
-    disconnectWallet();
     toast.success("Signed out");
     navigate({ to: "/" });
-  }
-
-  function handleConnectWallet() {
-    const addr = connectWallet();
-    toast.success(`Wallet connected: ${shortAddress(addr)}`);
   }
 
   return (
@@ -49,16 +41,6 @@ export function SiteNav() {
           )}
         </div>
         <div className="flex items-center gap-2">
-          {wallet ? (
-            <span className="hidden items-center gap-2 rounded-full border border-border bg-naturebag px-3 py-1.5 text-xs font-semibold text-foreground sm:inline-flex">
-              <span className="size-1.5 rounded-full bg-emerald-brand" /> {shortAddress(wallet)}
-            </span>
-          ) : (
-            <button onClick={handleConnectWallet}
-              className="hidden items-center gap-2 rounded-full border border-border bg-white px-3 py-1.5 text-xs font-semibold text-foreground transition hover:border-forest hover:text-forest sm:inline-flex">
-              <Wallet className="size-3.5" /> Connect Wallet
-            </button>
-          )}
           {loading ? null : user ? (
             <div className="relative" data-user-menu>
               <button onClick={() => setOpen((v) => !v)}
