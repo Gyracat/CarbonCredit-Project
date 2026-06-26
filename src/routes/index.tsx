@@ -170,7 +170,6 @@ function MetricCard({
 }
 
 const pillars = [
-const pillars = [
   {
     icon: Wind,
     color: "bg-red-50 text-alert",
