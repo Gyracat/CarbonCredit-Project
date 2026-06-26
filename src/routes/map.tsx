@@ -5,7 +5,7 @@ import { useServerFn } from "@tanstack/react-start";
 import { getActiveFires } from "@/lib/fire-alerts.functions";
 import { getProjectGeoPoints } from "@/lib/marketplace.functions";
 import { SiteNav, SiteFooter } from "@/components/landing/site-chrome";
-import { Flame, Leaf, Satellite } from "lucide-react";
+import { Flame, Leaf, Satellite, MapPin } from "lucide-react";
 
 export const Route = createFileRoute("/map")({
   ssr: false,
@@ -37,6 +37,7 @@ function MapPage() {
 
   const [showFires, setShowFires] = useState(true);
   const [showCarbon, setShowCarbon] = useState(true);
+  const [focusId, setFocusId] = useState<string>("");
 
   const mapRef = useRef<HTMLDivElement>(null);
   const mapInstance = useRef<any>(null);
@@ -144,6 +145,14 @@ function MapPage() {
     })();
   }, [ready, showCarbon, projects.length]);
 
+  // Zoom into a project when selected from the dropdown
+  useEffect(() => {
+    if (!ready || !mapInstance.current || !focusId) return;
+    const p = projects.find((x) => x.id === focusId);
+    if (!p) return;
+    mapInstance.current.flyTo([p.lat, p.lng], 9, { duration: 1.2 });
+  }, [focusId, ready, projects]);
+
   return (
     <div className="min-h-screen bg-naturebag">
       <SiteNav />
@@ -158,6 +167,21 @@ function MapPage() {
             </p>
           </div>
           <div className="flex flex-wrap items-center gap-2 text-sm">
+            <div className="inline-flex items-center gap-2 rounded-full border border-border bg-white px-3 py-1.5">
+              <MapPin className="size-4 text-forest" />
+              <select
+                value={focusId}
+                onChange={(e) => setFocusId(e.target.value)}
+                className="bg-transparent text-sm font-medium text-foreground outline-none"
+              >
+                <option value="">Jump to project…</option>
+                {projects.map((p) => (
+                  <option key={p.id} value={p.id}>
+                    {p.name} · {p.ecosystem}
+                  </option>
+                ))}
+              </select>
+            </div>
             <button
               onClick={() => setShowFires((v) => !v)}
               className={`inline-flex items-center gap-2 rounded-full border px-3 py-1.5 font-medium transition ${showFires ? "border-alert/40 bg-red-50 text-alert" : "border-border bg-white text-muted-foreground"}`}
