@@ -81,10 +81,14 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
       { name: "description", content: "Decentralized carbon offsets powered by real-time GIS and blockchain. Monitor forests, measure biomass, certify and trade verified carbon credits." },
       { name: "author", content: "CarbonMaps" },
       { property: "og:title", content: "CarbonMaps — Web3 GIS Carbon Protocol" },
-      { property: "og:description", content: "Decentralized carbon offsets powered by real-time GIS and blockchain." },
+      { property: "og:description", content: "Decentralized carbon offsets powered by real-time GIS and blockchain. Monitor forests, measure biomass, certify and trade verified carbon credits." },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary" },
       { name: "twitter:site", content: "@Lovable" },
+      { name: "twitter:title", content: "CarbonMaps — Web3 GIS Carbon Protocol" },
+      { name: "twitter:description", content: "Decentralized carbon offsets powered by real-time GIS and blockchain. Monitor forests, measure biomass, certify and trade verified carbon credits." },
+      { property: "og:image", content: "https://pub-bb2e103a32db4e198524a2e9ed8f35b4.r2.dev/f6f5e137-9bdb-435f-90ef-a24055afc895/id-preview-4548290d--b0ff11e5-712e-469b-a6ad-eb9cd4714380.lovable.app-1782479979393.png" },
+      { name: "twitter:image", content: "https://pub-bb2e103a32db4e198524a2e9ed8f35b4.r2.dev/f6f5e137-9bdb-435f-90ef-a24055afc895/id-preview-4548290d--b0ff11e5-712e-469b-a6ad-eb9cd4714380.lovable.app-1782479979393.png" },
     ],
     links: [
       {
