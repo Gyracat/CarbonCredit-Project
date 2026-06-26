@@ -1,4 +1,5 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
+import { useState } from "react";
 import { CountUp } from "@/components/landing/count-up";
 import { SiteNav, SiteFooter } from "@/components/landing/site-chrome";
 import { useQuery } from "@tanstack/react-query";
@@ -169,13 +170,72 @@ function MetricCard({
 }
 
 const pillars = [
-  { icon: Wind, color: "bg-red-50 text-alert", title: "Disaster Mitigation", body: "AI checks on satellite imagery detect fire, flood and illegal logging — auto-pausing trading the moment integrity is at risk." },
-  { icon: Ruler, color: "bg-sky-50 text-sky", title: "Measuring Area", body: "Precise land-area and biomass measurement using remote sensing and GIS polygons drawn directly on the map." },
-  { icon: Search, color: "bg-amber-50 text-amber-brand", title: "Independent Verification", body: "Third-party consultants audit and approve every project before a single carbon credit is ever issued." },
-  { icon: Award, color: "bg-emerald-50 text-forest", title: "Standard Certification", body: "Certify against recognized methodologies (Verra VCS, Gold Standard) through a fully traceable workflow." },
+const pillars = [
+  {
+    icon: Wind,
+    color: "bg-red-50 text-alert",
+    title: "Disaster Mitigation",
+    body: "AI checks on satellite imagery detect fire, flood and illegal logging — auto-pausing trading the moment integrity is at risk.",
+    details: {
+      tagline: "Real-time NASA EONET wildfire & anomaly monitoring",
+      points: [
+        "Live ingest of NASA EONET wildfire, storm and volcano events (refreshed every 10 minutes).",
+        "Projects within a 50 km radius of an active event auto-flip to ‘Paused — Anomaly Detected’.",
+        "Trading on affected credits is locked until a consultant re-verifies the site.",
+        "Disaster timeline is recorded on the project's audit trail for full traceability.",
+      ],
+    },
+  },
+  {
+    icon: Ruler,
+    color: "bg-sky-50 text-sky",
+    title: "Measuring Area",
+    body: "Precise land-area and biomass measurement using remote sensing and GIS polygons drawn directly on the map.",
+    details: {
+      tagline: "GIS polygons + remote sensing biomass models",
+      points: [
+        "Draw project boundaries on an OpenStreetMap-backed Leaflet canvas.",
+        "Area is auto-computed in hectares using turf.js geodesic math.",
+        "Biomass density per ecosystem: Mangrove 150 · Seaweed 5 · Forest 250 · Peatland 200 tC/ha.",
+        "Carbon stock is converted to CO₂e (×3.67) and tokenised as Carbon Credit Tokens (CCT).",
+      ],
+    },
+  },
+  {
+    icon: Search,
+    color: "bg-amber-50 text-amber-brand",
+    title: "Independent Verification",
+    body: "Third-party consultants audit and approve every project before a single carbon credit is ever issued.",
+    details: {
+      tagline: "Multi-stage human-in-the-loop audit",
+      points: [
+        "Workflow: Draft → Submitted → Under Verification → Site Audit → Approved / Rejected.",
+        "Accredited consultants review satellite evidence, methodology and site documents.",
+        "Approvals are signed and timestamped; rejections include reviewer notes for resubmission.",
+        "Only credits cleared at the ‘Approved’ stage are listed on the marketplace.",
+      ],
+    },
+  },
+  {
+    icon: Award,
+    color: "bg-emerald-50 text-forest",
+    title: "Standard Certification",
+    body: "Certify against recognized methodologies (Verra VCS, Gold Standard) through a fully traceable workflow.",
+    details: {
+      tagline: "Compatible with the world's leading carbon standards",
+      points: [
+        "Supported: ISO 14064-3, Verra VCS, Gold Standard, CCB, ART TREES, ACR.",
+        "Each issued credit carries a certificate number, standard and ecosystem methodology.",
+        "Receipts are immutable and queryable from the public marketplace.",
+        "Buyers can download the certificate PDF + audit history from their portfolio.",
+      ],
+    },
+  },
 ];
 
 function Pillars() {
+  const [active, setActive] = useState<number | null>(null);
+  const open = active !== null ? pillars[active] : null;
   return (
     <section className="mx-auto max-w-7xl px-6 py-16">
       <div className="mx-auto mb-12 max-w-2xl text-center">
@@ -183,16 +243,57 @@ function Pillars() {
         <p className="mt-2 text-muted-foreground">Every credit on CarbonMaps is measured, verified, certified and continuously monitored.</p>
       </div>
       <div className="grid gap-6 sm:grid-cols-2 lg:grid-cols-4">
-        {pillars.map(({ icon: Icon, color, title, body }) => (
-          <div key={title} className="rounded-2xl border border-border bg-white p-6 transition hover:shadow-md">
+        {pillars.map(({ icon: Icon, color, title, body }, i) => (
+          <button
+            type="button"
+            key={title}
+            onClick={() => setActive(i)}
+            className="group cursor-pointer rounded-2xl border border-border bg-white p-6 text-left transition hover:-translate-y-0.5 hover:border-forest/40 hover:shadow-md"
+          >
             <span className={`mb-4 inline-flex size-12 items-center justify-center rounded-xl ${color}`}>
               <Icon className="size-6" />
             </span>
             <h3 className="text-lg font-bold text-foreground">{title}</h3>
             <p className="mt-2 text-sm text-muted-foreground">{body}</p>
-          </div>
+            <span className="mt-4 inline-block text-xs font-semibold text-forest opacity-0 transition group-hover:opacity-100">
+              View details →
+            </span>
+          </button>
         ))}
       </div>
+      {open && (
+        <div
+          className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4 backdrop-blur-sm"
+          onClick={() => setActive(null)}
+        >
+          <div
+            className="relative max-h-[85vh] w-full max-w-lg overflow-y-auto rounded-2xl bg-white p-8 shadow-2xl"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <button
+              onClick={() => setActive(null)}
+              className="absolute right-4 top-4 rounded-full p-1.5 text-muted-foreground hover:bg-naturebag"
+              aria-label="Close"
+            >
+              ✕
+            </button>
+            <span className={`mb-4 inline-flex size-12 items-center justify-center rounded-xl ${open.color}`}>
+              <open.icon className="size-6" />
+            </span>
+            <h3 className="text-2xl font-bold text-foreground">{open.title}</h3>
+            <p className="mt-1 text-sm font-medium text-forest">{open.details.tagline}</p>
+            <p className="mt-3 text-sm text-muted-foreground">{open.body}</p>
+            <ul className="mt-5 space-y-3">
+              {open.details.points.map((pt) => (
+                <li key={pt} className="flex gap-3 text-sm text-foreground">
+                  <CheckCircle2 className="mt-0.5 size-4 shrink-0 text-forest" />
+                  <span>{pt}</span>
+                </li>
+              ))}
+            </ul>
+          </div>
+        </div>
+      )}
     </section>
   );
 }
