@@ -1,5 +1,5 @@
 import { Link, useNavigate } from "@tanstack/react-router";
-import { Sprout, LogOut, UserRound } from "lucide-react";
+import { Sprout, LogOut, UserRound, Heart } from "lucide-react";
 import { useEffect, useState } from "react";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/lib/use-auth";
@@ -36,6 +36,9 @@ export function SiteNav() {
           <Link to="/marketplace" className="transition hover:text-forest" activeProps={{ className: "text-forest" }}>Marketplace</Link>
           <Link to="/map" className="transition hover:text-forest" activeProps={{ className: "text-forest" }}>Map</Link>
           <Link to="/standards" className="transition hover:text-forest" activeProps={{ className: "text-forest" }}>Standards</Link>
+          <Link to="/donate" className="inline-flex items-center gap-1 font-semibold text-forest transition hover:text-forest-deep" activeProps={{ className: "text-forest-deep" }}>
+            <Heart className="size-4 fill-forest text-forest" /> Donate
+          </Link>
           {user && (
             <Link to="/app/portfolio" className="transition hover:text-forest" activeProps={{ className: "text-forest" }}>Portfolio</Link>
           )}
