@@ -1,22 +1,63 @@
 import { createFileRoute } from "@tanstack/react-router";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
 import { getActiveFires } from "@/lib/fire-alerts.functions";
 import { getProjectGeoPoints } from "@/lib/marketplace.functions";
 import { SiteNav, SiteFooter } from "@/components/landing/site-chrome";
-import { Flame, Leaf, Satellite, MapPin } from "lucide-react";
+import { Flame, Leaf, Satellite, MapPin, Layers, Map as MapIcon, Globe2 } from "lucide-react";
 
 export const Route = createFileRoute("/map")({
   ssr: false,
   head: () => ({
     meta: [
       { title: "Live GIS Map — CarbonMaps" },
-      { name: "description", content: "Live OpenStreetMap view of carbon projects and real-time NASA wildfire events." },
+      {
+        name: "description",
+        content:
+          "Interactive map of carbon projects and real-time NASA wildfire events, plotted from live data.",
+      },
     ],
   }),
   component: MapPage,
 });
+
+// ---- free, no-key basemaps ----
+const BASEMAPS = {
+  voyager: {
+    label: "Clean",
+    icon: MapIcon,
+    url: "https://{s}.basemaps.cartocdn.com/rastertiles/voyager/{z}/{x}/{y}{r}.png",
+    attribution: "© OpenStreetMap · © CARTO",
+    maxZoom: 20,
+  },
+  light: {
+    label: "Minimal",
+    icon: Layers,
+    url: "https://{s}.basemaps.cartocdn.com/light_all/{z}/{x}/{y}{r}.png",
+    attribution: "© OpenStreetMap · © CARTO",
+    maxZoom: 20,
+  },
+  satellite: {
+    label: "Satellite",
+    icon: Globe2,
+    url: "https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}",
+    attribution: "Tiles © Esri · Source: Esri, Maxar, Earthstar Geographics",
+    maxZoom: 19,
+  },
+} as const;
+type BaseKey = keyof typeof BASEMAPS;
+
+const ECO_COLORS: Record<string, string> = {
+  forest: "#16a34a",
+  mangrove: "#0d9488",
+  seaweed: "#0ea5e9",
+  peatland: "#d97706",
+};
+
+function ecoColor(eco: string) {
+  return ECO_COLORS[eco] ?? "#16a34a";
+}
 
 function MapPage() {
   const fireFetcher = useServerFn(getActiveFires);
@@ -35,18 +76,28 @@ function MapPage() {
   const fires = (fireQ.data?.events ?? []).filter((e) => e.lat !== null && e.lng !== null);
   const projects = projQ.data ?? [];
 
+  const [base, setBase] = useState<BaseKey>("voyager");
   const [showFires, setShowFires] = useState(true);
-  const [showCarbon, setShowCarbon] = useState(true);
+  const [showHeat, setShowHeat] = useState(true);
+  const [showProjects, setShowProjects] = useState(true);
   const [focusId, setFocusId] = useState<string>("");
+
+  const totalCarbon = useMemo(
+    () => projects.reduce((s, p) => s + (p.carbon_ton || 0), 0),
+    [projects],
+  );
 
   const mapRef = useRef<HTMLDivElement>(null);
   const mapInstance = useRef<any>(null);
+  const baseLayerRef = useRef<any>(null);
+  const heatLayerRef = useRef<any>(null);
   const fireLayerRef = useRef<any>(null);
-  const carbonLayerRef = useRef<any>(null);
-  const markersRef = useRef<any[]>([]);
+  const fireMarkersRef = useRef<any[]>([]);
+  const projLayerRef = useRef<any>(null);
+  const fittedRef = useRef(false);
   const [ready, setReady] = useState(false);
 
-  // Init map once
+  // ---- init map once ----
   useEffect(() => {
     let cancelled = false;
     (async () => {
@@ -54,13 +105,16 @@ function MapPage() {
       await import("leaflet/dist/leaflet.css");
       await import("leaflet.heat");
       if (cancelled || !mapRef.current || mapInstance.current) return;
-      const map = L.map(mapRef.current, { worldCopyJump: true, scrollWheelZoom: true }).setView(
-        [10, 20],
-        2,
-      );
-      L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png", {
-        attribution: "© OpenStreetMap contributors",
-        maxZoom: 18,
+      const map = L.map(mapRef.current, {
+        worldCopyJump: true,
+        scrollWheelZoom: true,
+        zoomControl: true,
+        minZoom: 2,
+      }).setView([10, 20], 3);
+      const b = BASEMAPS.voyager;
+      baseLayerRef.current = L.tileLayer(b.url, {
+        attribution: b.attribution,
+        maxZoom: b.maxZoom,
       }).addTo(map);
       mapInstance.current = map;
       setReady(true);
@@ -74,78 +128,168 @@ function MapPage() {
     };
   }, []);
 
-  // Fires heatmap (red/orange) + small markers
+  // ---- swap basemap ----
   useEffect(() => {
     if (!ready || !mapInstance.current) return;
     (async () => {
       const L = (await import("leaflet")).default;
       const map = mapInstance.current;
+      if (baseLayerRef.current) map.removeLayer(baseLayerRef.current);
+      const b = BASEMAPS[base];
+      baseLayerRef.current = L.tileLayer(b.url, {
+        attribution: b.attribution,
+        maxZoom: b.maxZoom,
+      }).addTo(map);
+      baseLayerRef.current.bringToBack();
+    })();
+  }, [base, ready]);
 
+  // ---- fit to project data once ----
+  useEffect(() => {
+    if (!ready || fittedRef.current || projects.length === 0 || !mapInstance.current) return;
+    (async () => {
+      const L = (await import("leaflet")).default;
+      const bounds = L.latLngBounds(projects.map((p) => [p.lat, p.lng] as [number, number]));
+      mapInstance.current.fitBounds(bounds.pad(0.35), { maxZoom: 6 });
+      fittedRef.current = true;
+    })();
+  }, [ready, projects.length]);
+
+  // ---- carbon heat underlay (green) ----
+  useEffect(() => {
+    if (!ready || !mapInstance.current) return;
+    (async () => {
+      const L = (await import("leaflet")).default;
+      const map = mapInstance.current;
+      if (heatLayerRef.current) {
+        map.removeLayer(heatLayerRef.current);
+        heatLayerRef.current = null;
+      }
+      if (!showHeat || projects.length === 0) return;
+      const maxC = Math.max(1, ...projects.map((p) => p.carbon_ton));
+      const pts = projects.map(
+        (p) => [p.lat, p.lng, Math.max(0.25, p.carbon_ton / maxC)] as [number, number, number],
+      );
+      heatLayerRef.current = (L as any)
+        .heatLayer(pts, {
+          radius: 48,
+          blur: 34,
+          minOpacity: 0.35,
+          maxZoom: 8,
+          max: 1,
+          gradient: { 0.1: "#4ade80", 0.35: "#a3e635", 0.55: "#facc15", 0.75: "#f97316", 1.0: "#dc2626" },
+        })
+        .addTo(map);
+      heatLayerRef.current.bringToBack();
+      baseLayerRef.current?.bringToBack();
+    })();
+  }, [ready, showHeat, projects.length]);
+
+  // ---- fire heat (red/orange) + glowing markers ----
+  useEffect(() => {
+    if (!ready || !mapInstance.current) return;
+    (async () => {
+      const L = (await import("leaflet")).default;
+      const map = mapInstance.current;
       if (fireLayerRef.current) {
         map.removeLayer(fireLayerRef.current);
         fireLayerRef.current = null;
       }
-      markersRef.current.forEach((m) => map.removeLayer(m));
-      markersRef.current = [];
-
+      fireMarkersRef.current.forEach((m) => map.removeLayer(m));
+      fireMarkersRef.current = [];
       if (!showFires || fires.length === 0) return;
 
-      const pts = fires.map((f) => [f.lat as number, f.lng as number, 0.8] as [number, number, number]);
-      fireLayerRef.current = (L as any).heatLayer(pts, {
-        radius: 28,
-        blur: 22,
-        maxZoom: 6,
-        max: 1,
-        gradient: { 0.2: "#fde68a", 0.4: "#fb923c", 0.7: "#ef4444", 1.0: "#7f1d1d" },
-      }).addTo(map);
+      const pts = fires.map((f) => [f.lat as number, f.lng as number, 0.85] as [number, number, number]);
+      fireLayerRef.current = (L as any)
+        .heatLayer(pts, {
+          radius: 26,
+          blur: 20,
+          minOpacity: 0.4,
+          maxZoom: 7,
+          max: 1,
+          gradient: { 0.2: "#fef08a", 0.45: "#fb923c", 0.7: "#ef4444", 1.0: "#991b1b" },
+        })
+        .addTo(map);
 
       const fireIcon = L.divIcon({
         className: "",
-        html: `<div style="width:10px;height:10px;border-radius:50%;background:#ef4444;border:2px solid #fff;box-shadow:0 0 6px rgba(239,68,68,.9)"></div>`,
-        iconSize: [10, 10],
-        iconAnchor: [5, 5],
+        html: `<span style="display:block;width:12px;height:12px;border-radius:50%;background:#ef4444;border:2px solid #fff;box-shadow:0 0 0 4px rgba(239,68,68,.25),0 0 10px rgba(239,68,68,.9)"></span>`,
+        iconSize: [12, 12],
+        iconAnchor: [6, 6],
       });
       for (const f of fires) {
         const m = L.marker([f.lat as number, f.lng as number], { icon: fireIcon })
           .addTo(map)
           .bindPopup(
-            `<strong>${escapeHtml(f.title)}</strong><br/>` +
-              `<span style="color:#666;font-size:12px">${new Date(f.date).toLocaleString()}</span><br/>` +
-              `<a href="${f.link}" target="_blank" rel="noreferrer">Source: ${escapeHtml(f.source)}</a>`,
+            `<div style="font-family:system-ui;min-width:180px">
+               <div style="font-weight:700;color:#991b1b">🔥 ${escapeHtml(f.title)}</div>
+               <div style="color:#6b7280;font-size:12px;margin-top:2px">${new Date(f.date).toLocaleString()}</div>
+               <a href="${f.link}" target="_blank" rel="noreferrer" style="font-size:12px;color:#0ea5e9">Source: ${escapeHtml(f.source)}</a>
+             </div>`,
           );
-        markersRef.current.push(m);
+        fireMarkersRef.current.push(m);
       }
     })();
   }, [ready, showFires, fires.length]);
 
-  // Carbon-density heatmap (green) weighted by carbon_ton
+  // ---- project circle markers (color=ecosystem, size=carbon, ring=status) ----
   useEffect(() => {
     if (!ready || !mapInstance.current) return;
     (async () => {
       const L = (await import("leaflet")).default;
       const map = mapInstance.current;
-
-      if (carbonLayerRef.current) {
-        map.removeLayer(carbonLayerRef.current);
-        carbonLayerRef.current = null;
+      if (projLayerRef.current) {
+        map.removeLayer(projLayerRef.current);
+        projLayerRef.current = null;
       }
-      if (!showCarbon || projects.length === 0) return;
+      if (!showProjects || projects.length === 0) return;
 
       const maxC = Math.max(1, ...projects.map((p) => p.carbon_ton));
-      const pts = projects.map(
-        (p) => [p.lat, p.lng, Math.max(0.15, p.carbon_ton / maxC)] as [number, number, number],
-      );
-      carbonLayerRef.current = (L as any).heatLayer(pts, {
-        radius: 38,
-        blur: 30,
-        maxZoom: 6,
-        max: 1,
-        gradient: { 0.2: "#bbf7d0", 0.4: "#4ade80", 0.7: "#16a34a", 1.0: "#14532d" },
-      }).addTo(map);
+      const group = L.layerGroup();
+      for (const p of projects) {
+        const scale = 0.85 + Math.sqrt(p.carbon_ton / maxC) * 0.75; // 0.85–1.6
+        const w = Math.round(34 * scale);
+        const h = Math.round(46 * scale);
+        const fill = ecoColor(p.ecosystem);
+        const ring =
+          p.status === "paused" ? "#dc2626" : p.status === "verified" ? "#059669" : "#ffffff";
+        const pin = L.divIcon({
+          className: "",
+          html: `
+            <div style="position:relative;width:${w}px;height:${h}px;filter:drop-shadow(0 3px 4px rgba(0,0,0,.35))">
+              <svg viewBox="0 0 24 32" width="${w}" height="${h}" xmlns="http://www.w3.org/2000/svg">
+                <path d="M12 0C5.4 0 0 5.3 0 11.9 0 20.6 12 32 12 32s12-11.4 12-20.1C24 5.3 18.6 0 12 0z" fill="${fill}" stroke="${ring}" stroke-width="2"/>
+                <circle cx="12" cy="11.5" r="7.6" fill="rgba(255,255,255,0.95)"/>
+              </svg>
+              <span style="position:absolute;top:0;left:0;width:${w}px;height:${Math.round(
+                h * 0.72,
+              )}px;display:flex;align-items:center;justify-content:center;font-family:system-ui;font-weight:800;font-size:${Math.round(
+                9 * scale,
+              )}px;color:${fill};letter-spacing:-0.5px">CO₂</span>
+            </div>`,
+          iconSize: [w, h],
+          iconAnchor: [w / 2, h],
+          popupAnchor: [0, -h + 6],
+        });
+        const marker = L.marker([p.lat, p.lng], { icon: pin, title: p.name }).bindPopup(
+          `<div style="font-family:system-ui;min-width:200px">
+             <div style="font-weight:700;color:#111827">${escapeHtml(p.name)}</div>
+             <div style="display:inline-block;margin-top:4px;padding:1px 8px;border-radius:999px;background:${fill}22;color:${fill};font-size:11px;font-weight:600;text-transform:capitalize">${escapeHtml(p.ecosystem)}</div>
+             <div style="margin-top:8px;font-size:13px;color:#374151">
+               <div>Area: <b>${p.area_ha.toLocaleString()}</b> ha</div>
+               <div>Carbon: <b>${Math.round(p.carbon_ton).toLocaleString()}</b> tC</div>
+               <div>Status: <b style="text-transform:capitalize;color:${p.status === "paused" ? "#dc2626" : p.status === "verified" ? "#059669" : "#6b7280"}">${escapeHtml(p.status)}</b></div>
+             </div>
+           </div>`,
+        );
+        group.addLayer(marker);
+      }
+      group.addTo(map);
+      projLayerRef.current = group;
     })();
-  }, [ready, showCarbon, projects.length]);
+  }, [ready, showProjects, projects.length]);
 
-  // Zoom into a project when selected from the dropdown
+  // ---- fly to a selected project ----
   useEffect(() => {
     if (!ready || !mapInstance.current || !focusId) return;
     const p = projects.find((x) => x.id === focusId);
@@ -156,59 +300,114 @@ function MapPage() {
   return (
     <div className="min-h-screen bg-naturebag">
       <SiteNav />
-      <section className="mx-auto max-w-7xl px-6 py-10">
-        <div className="mb-6 flex items-end justify-between gap-4">
-          <div>
-            <h1 className="flex items-center gap-3 text-3xl font-bold text-foreground">
-              <Satellite className="size-7 text-forest" /> Live GIS Heatmap
-            </h1>
-            <p className="mt-1 text-muted-foreground">
-              OpenStreetMap tiles · NASA EONET wildfire intensity · Project carbon density — all free, no API key.
-            </p>
-          </div>
-          <div className="flex flex-wrap items-center gap-2 text-sm">
-            <div className="inline-flex items-center gap-2 rounded-full border border-border bg-white px-3 py-1.5">
-              <MapPin className="size-4 text-forest" />
-              <select
-                value={focusId}
-                onChange={(e) => setFocusId(e.target.value)}
-                className="bg-transparent text-sm font-medium text-foreground outline-none"
-              >
-                <option value="">Jump to project…</option>
-                {projects.map((p) => (
-                  <option key={p.id} value={p.id}>
-                    {p.name} · {p.ecosystem}
-                  </option>
-                ))}
-              </select>
-            </div>
-            <button
-              onClick={() => setShowFires((v) => !v)}
-              className={`inline-flex items-center gap-2 rounded-full border px-3 py-1.5 font-medium transition ${showFires ? "border-alert/40 bg-red-50 text-alert" : "border-border bg-white text-muted-foreground"}`}
-            >
-              <Flame className="size-4" /> Fire heat · {fireQ.isLoading ? "…" : fires.length}
-            </button>
-            <button
-              onClick={() => setShowCarbon((v) => !v)}
-              className={`inline-flex items-center gap-2 rounded-full border px-3 py-1.5 font-medium transition ${showCarbon ? "border-forest/40 bg-emerald-50 text-forest" : "border-border bg-white text-muted-foreground"}`}
-            >
-              <Leaf className="size-4" /> Carbon heat · {projQ.isLoading ? "…" : projects.length}
-            </button>
+      <section className="mx-auto max-w-7xl px-6 py-8">
+        {/* header + stats */}
+        <div className="mb-5">
+          <h1 className="flex items-center gap-3 text-3xl font-bold text-foreground">
+            <Satellite className="size-7 text-forest" /> Live GIS Map
+          </h1>
+          <p className="mt-1 text-muted-foreground">
+            Real project data plotted live · NASA EONET wildfire feed · free basemaps, no API key.
+          </p>
+          <div className="mt-4 flex flex-wrap gap-3">
+            <StatChip color="text-forest" label="Projects" value={projQ.isLoading ? "…" : projects.length.toLocaleString()} />
+            <StatChip color="text-emerald-600" label="Total carbon" value={projQ.isLoading ? "…" : `${Math.round(totalCarbon).toLocaleString()} tC`} />
+            <StatChip color="text-alert" label="Active fires (10d)" value={fireQ.isLoading ? "…" : fires.length.toLocaleString()} />
           </div>
         </div>
-        <div className="overflow-hidden rounded-2xl border border-border bg-white shadow-sm">
-          <div ref={mapRef} style={{ height: "70vh", width: "100%" }} />
+
+        {/* controls */}
+        <div className="mb-3 flex flex-wrap items-center gap-2">
+          {/* basemap segmented */}
+          <div className="inline-flex overflow-hidden rounded-full border border-border bg-white">
+            {(Object.keys(BASEMAPS) as BaseKey[]).map((k) => {
+              const B = BASEMAPS[k];
+              const Icon = B.icon;
+              const active = base === k;
+              return (
+                <button
+                  key={k}
+                  onClick={() => setBase(k)}
+                  className={`inline-flex items-center gap-1.5 px-3.5 py-1.5 text-sm font-medium transition ${
+                    active ? "bg-forest text-white" : "text-muted-foreground hover:bg-naturebag"
+                  }`}
+                >
+                  <Icon className="size-4" /> {B.label}
+                </button>
+              );
+            })}
+          </div>
+
+          <div className="inline-flex items-center gap-2 rounded-full border border-border bg-white px-3 py-1.5">
+            <MapPin className="size-4 text-forest" />
+            <select
+              value={focusId}
+              onChange={(e) => setFocusId(e.target.value)}
+              className="bg-transparent text-sm font-medium text-foreground outline-none"
+            >
+              <option value="">Jump to project…</option>
+              {projects.map((p) => (
+                <option key={p.id} value={p.id}>
+                  {p.name} · {p.ecosystem}
+                </option>
+              ))}
+            </select>
+          </div>
+
+          <div className="ml-auto flex flex-wrap gap-2">
+            <Toggle on={showProjects} onClick={() => setShowProjects((v) => !v)} tone="forest">
+              <Leaf className="size-4" /> Projects · {projects.length}
+            </Toggle>
+            <Toggle on={showHeat} onClick={() => setShowHeat((v) => !v)} tone="forest">
+              <Leaf className="size-4" /> Carbon heat
+            </Toggle>
+            <Toggle on={showFires} onClick={() => setShowFires((v) => !v)} tone="alert">
+              <Flame className="size-4" /> Fire heat · {fires.length}
+            </Toggle>
+          </div>
+        </div>
+
+        {/* map + floating legend */}
+        <div className="relative overflow-hidden rounded-2xl border border-border bg-white shadow-sm">
+          <div ref={mapRef} style={{ height: "72vh", width: "100%" }} />
           {!ready && (
-            <div className="border-t border-border px-4 py-3 text-center text-sm text-muted-foreground">
+            <div className="absolute inset-0 flex items-center justify-center bg-white/70 text-sm text-muted-foreground">
               Loading map…
             </div>
           )}
+
+          {/* legend card */}
+          <div className="pointer-events-none absolute bottom-4 left-4 z-[500] rounded-xl border border-border bg-white/95 p-3 shadow-lg backdrop-blur">
+            <p className="mb-2 text-[11px] font-bold uppercase tracking-wider text-muted-foreground">
+              CO₂ Projects
+            </p>
+            <div className="grid grid-cols-2 gap-x-4 gap-y-1.5">
+              {Object.entries(ECO_COLORS).map(([k, c]) => (
+                <span key={k} className="flex items-center gap-1.5 text-xs capitalize text-foreground">
+                  <span
+                    className="inline-block size-3 rounded-full"
+                    style={{ background: c, boxShadow: `0 0 0 2px ${c}33` }}
+                  />
+                  {k}
+                </span>
+              ))}
+            </div>
+            <div className="mt-2 border-t border-border pt-2">
+              <span className="flex items-center gap-1.5 text-xs text-foreground">
+                <span className="inline-block size-3 rounded-full ring-2 ring-red-500" style={{ background: "#e5e7eb" }} /> Paused (disaster)
+              </span>
+              <p className="mt-1 text-[11px] text-muted-foreground">Pin size = carbon volume</p>
+            </div>
+          </div>
         </div>
+
         <div className="mt-4 flex flex-wrap items-center gap-4 text-xs text-muted-foreground">
-          <Legend label="Low carbon" colors={["#bbf7d0", "#4ade80", "#16a34a", "#14532d"]} />
-          <Legend label="Low fire" colors={["#fde68a", "#fb923c", "#ef4444", "#7f1d1d"]} />
+          <LegendBar label="Carbon" colors={["#4ade80", "#a3e635", "#facc15", "#f97316", "#dc2626"]} />
+          <LegendBar label="Fire" colors={["#fef08a", "#fb923c", "#ef4444", "#991b1b"]} />
           <span className="ml-auto">
-          Data sources: <a className="underline" href="https://www.openstreetmap.org/" target="_blank" rel="noreferrer">OpenStreetMap</a> · <a className="underline" href="https://eonet.gsfc.nasa.gov/" target="_blank" rel="noreferrer">NASA EONET</a>
+            Data: <a className="underline" href="https://carto.com/basemaps/" target="_blank" rel="noreferrer">CARTO</a> ·{" "}
+            <a className="underline" href="https://www.esri.com/" target="_blank" rel="noreferrer">Esri</a> ·{" "}
+            <a className="underline" href="https://eonet.gsfc.nasa.gov/" target="_blank" rel="noreferrer">NASA EONET</a>
           </span>
         </div>
       </section>
@@ -217,20 +416,59 @@ function MapPage() {
   );
 }
 
-function Legend({ label, colors }: { label: string; colors: string[] }) {
+function StatChip({ color, label, value }: { color: string; label: string; value: string }) {
+  return (
+    <div className="rounded-xl border border-border bg-white px-4 py-2">
+      <div className={`text-lg font-bold ${color}`}>{value}</div>
+      <div className="text-[11px] text-muted-foreground">{label}</div>
+    </div>
+  );
+}
+
+function Toggle({
+  on,
+  onClick,
+  tone,
+  children,
+}: {
+  on: boolean;
+  onClick: () => void;
+  tone: "forest" | "alert";
+  children: React.ReactNode;
+}) {
+  const onCls =
+    tone === "forest"
+      ? "border-forest/40 bg-emerald-50 text-forest"
+      : "border-alert/40 bg-red-50 text-alert";
+  return (
+    <button
+      onClick={onClick}
+      className={`inline-flex items-center gap-2 rounded-full border px-3 py-1.5 text-sm font-medium transition ${
+        on ? onCls : "border-border bg-white text-muted-foreground"
+      }`}
+    >
+      {children}
+    </button>
+  );
+}
+
+function LegendBar({ label, colors }: { label: string; colors: string[] }) {
   return (
     <span className="inline-flex items-center gap-2">
-      <span className="font-medium">{label}</span>
-      <span className="flex h-2 w-32 overflow-hidden rounded-full">
+      <span className="font-medium">{label} low</span>
+      <span className="flex h-2 w-28 overflow-hidden rounded-full">
         {colors.map((c, i) => (
           <span key={i} style={{ background: c, flex: 1 }} />
         ))}
       </span>
-      <span className="font-medium">High</span>
+      <span className="font-medium">high</span>
     </span>
   );
 }
 
 function escapeHtml(s: string) {
-  return s.replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c] as string));
+  return s.replace(
+    /[&<>"']/g,
+    (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c] as string),
+  );
 }
