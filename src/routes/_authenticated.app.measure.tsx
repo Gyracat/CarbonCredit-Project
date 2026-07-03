@@ -130,13 +130,13 @@ function MeasurePage() {
       if (points.length >= 2) {
         const shape =
           points.length >= 3 && finished
-            ? L.polygon(points.map((p) => [p.lat, p.lng]), {
+            ? L.polygon(points.map((p) => [p.lat, p.lng] as [number, number]), {
                 color: hex,
                 weight: 2,
                 fillColor: hex,
                 fillOpacity: 0.25,
               })
-            : L.polyline(points.map((p) => [p.lat, p.lng]), {
+            : L.polyline(points.map((p) => [p.lat, p.lng] as [number, number]), {
                 color: hex,
                 weight: 2,
                 dashArray: "6 5",
