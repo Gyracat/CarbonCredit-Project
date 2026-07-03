@@ -40,6 +40,9 @@ export function SiteNav() {
             <Heart className="size-4 fill-forest text-forest" /> Donate
           </Link>
           {user && (
+            <Link to="/app/measure" className="transition hover:text-forest" activeProps={{ className: "text-forest" }}>Measure</Link>
+          )}
+          {user && (
             <Link to="/app/portfolio" className="transition hover:text-forest" activeProps={{ className: "text-forest" }}>Portfolio</Link>
           )}
         </div>
@@ -53,6 +56,7 @@ export function SiteNav() {
               </button>
               {open && (
                 <div className="absolute right-0 mt-2 w-48 overflow-hidden rounded-xl border border-border bg-white py-1 shadow-lg">
+                  <Link to="/app/measure" className="block px-4 py-2 text-sm hover:bg-naturebag">Measure Land</Link>
                   <Link to="/app/portfolio" className="block px-4 py-2 text-sm hover:bg-naturebag">My Portfolio</Link>
                   <button onClick={signOut} className="flex w-full items-center gap-2 px-4 py-2 text-left text-sm hover:bg-naturebag">
                     <LogOut className="size-4" /> Sign out
