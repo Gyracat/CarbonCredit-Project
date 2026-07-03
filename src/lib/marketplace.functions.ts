@@ -39,7 +39,10 @@ export const getMarketplaceListings = createServerFn({ method: "GET" }).handler(
     )
     .eq("listed", true)
     .order("created_at", { ascending: false });
-  if (error) throw new Error(error.message);
+  if (error) {
+    console.error("[Marketplace] listings error:", error);
+    throw new Error("Unable to load marketplace listings. Please try again.");
+  }
   const rows: MarketplaceListing[] = (data ?? [])
     .filter((r) => r.projects)
     .map((r) => {
@@ -75,7 +78,10 @@ export const getProjectDetail = createServerFn({ method: "GET" })
       .select("*")
       .eq("id", data.projectId)
       .maybeSingle();
-    if (error) throw new Error(error.message);
+    if (error) {
+      console.error("[Marketplace] project detail error:", error);
+      throw new Error("Unable to load this project. Please try again.");
+    }
     if (!project) return null;
     const { data: credits } = await supa
       .from("carbon_credits")
@@ -103,7 +109,10 @@ export const getProjectGeoPoints = createServerFn({ method: "GET" }).handler(asy
     .select("id, name, ecosystem, lat, lng, carbon_ton, area_ha, status")
     .not("lat", "is", null)
     .not("lng", "is", null);
-  if (error) throw new Error(error.message);
+  if (error) {
+    console.error("[Marketplace] geopoints error:", error);
+    throw new Error("Unable to load map data. Please try again.");
+  }
   return (data ?? [])
     .filter((p) => p.lat !== null && p.lng !== null)
     .map<ProjectGeoPoint>((p) => ({

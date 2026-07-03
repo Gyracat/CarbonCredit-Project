@@ -72,7 +72,10 @@ export const submitDonation = createServerFn({ method: "POST" })
       .select("id, donor_name, amount_usd, message, anonymous, tier, created_at")
       .single();
 
-    if (error) throw new Error(error.message);
+    if (error) {
+      console.error("[Donation] insert error:", error);
+      throw new Error("Unable to record your donation. Please try again.");
+    }
     return { donation: row as DonationRow, txHash };
   });
 
@@ -81,12 +84,15 @@ export const getDonationData = createServerFn({ method: "GET" }).handler(
   async (): Promise<DonationData> => {
     const supa = publicClient();
     const { data, error } = await supa
-      .from("donations")
+      .from("donations_public")
       .select("id, donor_name, amount_usd, message, anonymous, tier, created_at")
       .order("created_at", { ascending: false })
       .limit(500);
 
-    if (error) throw new Error(error.message);
+    if (error) {
+      console.error("[Donation] fetch error:", error);
+      throw new Error("Unable to load donation data. Please try again.");
+    }
     const rows = (data ?? []) as DonationRow[];
 
     const totalRaised = rows.reduce((sum, r) => sum + Number(r.amount_usd), 0);

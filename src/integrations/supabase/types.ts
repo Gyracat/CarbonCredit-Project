@@ -108,6 +108,42 @@ export type Database = {
           },
         ]
       }
+      donations: {
+        Row: {
+          amount_usd: number
+          anonymous: boolean
+          created_at: string
+          donor_name: string
+          email: string | null
+          id: string
+          message: string | null
+          tier: string | null
+          tx_hash: string | null
+        }
+        Insert: {
+          amount_usd: number
+          anonymous?: boolean
+          created_at?: string
+          donor_name: string
+          email?: string | null
+          id?: string
+          message?: string | null
+          tier?: string | null
+          tx_hash?: string | null
+        }
+        Update: {
+          amount_usd?: number
+          anonymous?: boolean
+          created_at?: string
+          donor_name?: string
+          email?: string | null
+          id?: string
+          message?: string | null
+          tier?: string | null
+          tx_hash?: string | null
+        }
+        Relationships: []
+      }
       profiles: {
         Row: {
           created_at: string
@@ -284,15 +320,47 @@ export type Database = {
       }
     }
     Views: {
-      [_ in never]: never
+      donations_public: {
+        Row: {
+          amount_usd: number | null
+          anonymous: boolean | null
+          created_at: string | null
+          donor_name: string | null
+          id: string | null
+          message: string | null
+          tier: string | null
+        }
+        Insert: {
+          amount_usd?: number | null
+          anonymous?: boolean | null
+          created_at?: string | null
+          donor_name?: string | null
+          id?: string | null
+          message?: string | null
+          tier?: string | null
+        }
+        Update: {
+          amount_usd?: number | null
+          anonymous?: boolean | null
+          created_at?: string | null
+          donor_name?: string | null
+          id?: string | null
+          message?: string | null
+          tier?: string | null
+        }
+        Relationships: []
+      }
     }
     Functions: {
-      has_role: {
-        Args: {
-          _role: Database["public"]["Enums"]["app_role"]
-          _user_id: string
-        }
-        Returns: boolean
+      buy_credit: {
+        Args: { p_credit_id: string; p_volume: number; p_wallet: string }
+        Returns: {
+          created_at: string
+          id: string
+          total_matic: number
+          tx_hash: string
+          volume_cct: number
+        }[]
       }
     }
     Enums: {
