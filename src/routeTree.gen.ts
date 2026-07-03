@@ -18,6 +18,7 @@ import { Route as AuthenticatedRouteImport } from './routes/_authenticated'
 import { Route as IndexRouteImport } from './routes/index'
 import { Route as MarketplaceProjectIdRouteImport } from './routes/marketplace.$projectId'
 import { Route as AuthenticatedAppPortfolioRouteImport } from './routes/_authenticated.app.portfolio'
+import { Route as AuthenticatedAppMeasureRouteImport } from './routes/_authenticated.app.measure'
 
 const StandardsRoute = StandardsRouteImport.update({
   id: '/standards',
@@ -64,6 +65,11 @@ const AuthenticatedAppPortfolioRoute =
     path: '/app/portfolio',
     getParentRoute: () => AuthenticatedRoute,
   } as any)
+const AuthenticatedAppMeasureRoute = AuthenticatedAppMeasureRouteImport.update({
+  id: '/app/measure',
+  path: '/app/measure',
+  getParentRoute: () => AuthenticatedRoute,
+} as any)
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
@@ -73,6 +79,7 @@ export interface FileRoutesByFullPath {
   '/marketplace': typeof MarketplaceRouteWithChildren
   '/standards': typeof StandardsRoute
   '/marketplace/$projectId': typeof MarketplaceProjectIdRoute
+  '/app/measure': typeof AuthenticatedAppMeasureRoute
   '/app/portfolio': typeof AuthenticatedAppPortfolioRoute
 }
 export interface FileRoutesByTo {
@@ -83,6 +90,7 @@ export interface FileRoutesByTo {
   '/marketplace': typeof MarketplaceRouteWithChildren
   '/standards': typeof StandardsRoute
   '/marketplace/$projectId': typeof MarketplaceProjectIdRoute
+  '/app/measure': typeof AuthenticatedAppMeasureRoute
   '/app/portfolio': typeof AuthenticatedAppPortfolioRoute
 }
 export interface FileRoutesById {
@@ -95,6 +103,7 @@ export interface FileRoutesById {
   '/marketplace': typeof MarketplaceRouteWithChildren
   '/standards': typeof StandardsRoute
   '/marketplace/$projectId': typeof MarketplaceProjectIdRoute
+  '/_authenticated/app/measure': typeof AuthenticatedAppMeasureRoute
   '/_authenticated/app/portfolio': typeof AuthenticatedAppPortfolioRoute
 }
 export interface FileRouteTypes {
@@ -107,6 +116,7 @@ export interface FileRouteTypes {
     | '/marketplace'
     | '/standards'
     | '/marketplace/$projectId'
+    | '/app/measure'
     | '/app/portfolio'
   fileRoutesByTo: FileRoutesByTo
   to:
@@ -117,6 +127,7 @@ export interface FileRouteTypes {
     | '/marketplace'
     | '/standards'
     | '/marketplace/$projectId'
+    | '/app/measure'
     | '/app/portfolio'
   id:
     | '__root__'
@@ -128,6 +139,7 @@ export interface FileRouteTypes {
     | '/marketplace'
     | '/standards'
     | '/marketplace/$projectId'
+    | '/_authenticated/app/measure'
     | '/_authenticated/app/portfolio'
   fileRoutesById: FileRoutesById
 }
@@ -206,14 +218,23 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthenticatedAppPortfolioRouteImport
       parentRoute: typeof AuthenticatedRoute
     }
+    '/_authenticated/app/measure': {
+      id: '/_authenticated/app/measure'
+      path: '/app/measure'
+      fullPath: '/app/measure'
+      preLoaderRoute: typeof AuthenticatedAppMeasureRouteImport
+      parentRoute: typeof AuthenticatedRoute
+    }
   }
 }
 
 interface AuthenticatedRouteChildren {
+  AuthenticatedAppMeasureRoute: typeof AuthenticatedAppMeasureRoute
   AuthenticatedAppPortfolioRoute: typeof AuthenticatedAppPortfolioRoute
 }
 
 const AuthenticatedRouteChildren: AuthenticatedRouteChildren = {
+  AuthenticatedAppMeasureRoute: AuthenticatedAppMeasureRoute,
   AuthenticatedAppPortfolioRoute: AuthenticatedAppPortfolioRoute,
 }
 
@@ -245,13 +266,3 @@ const rootRouteChildren: RootRouteChildren = {
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)
   ._addFileTypes<FileRouteTypes>()
-
-import type { getRouter } from './router.tsx'
-import type { startInstance } from './start.ts'
-declare module '@tanstack/react-start' {
-  interface Register {
-    ssr: true
-    router: Awaited<ReturnType<typeof getRouter>>
-    config: Awaited<ReturnType<typeof startInstance.getOptions>>
-  }
-}
