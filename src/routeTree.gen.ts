@@ -17,6 +17,8 @@ import { Route as AuthRouteImport } from './routes/auth'
 import { Route as AuthenticatedRouteImport } from './routes/_authenticated'
 import { Route as IndexRouteImport } from './routes/index'
 import { Route as MarketplaceProjectIdRouteImport } from './routes/marketplace.$projectId'
+import { Route as CertificateCertNoRouteImport } from './routes/certificate.$certNo'
+import { Route as AuthenticatedAppVerificationsRouteImport } from './routes/_authenticated.app.verifications'
 import { Route as AuthenticatedAppPortfolioRouteImport } from './routes/_authenticated.app.portfolio'
 import { Route as AuthenticatedAppMeasureRouteImport } from './routes/_authenticated.app.measure'
 
@@ -59,6 +61,17 @@ const MarketplaceProjectIdRoute = MarketplaceProjectIdRouteImport.update({
   path: '/$projectId',
   getParentRoute: () => MarketplaceRoute,
 } as any)
+const CertificateCertNoRoute = CertificateCertNoRouteImport.update({
+  id: '/certificate/$certNo',
+  path: '/certificate/$certNo',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const AuthenticatedAppVerificationsRoute =
+  AuthenticatedAppVerificationsRouteImport.update({
+    id: '/app/verifications',
+    path: '/app/verifications',
+    getParentRoute: () => AuthenticatedRoute,
+  } as any)
 const AuthenticatedAppPortfolioRoute =
   AuthenticatedAppPortfolioRouteImport.update({
     id: '/app/portfolio',
@@ -78,9 +91,11 @@ export interface FileRoutesByFullPath {
   '/map': typeof MapRoute
   '/marketplace': typeof MarketplaceRouteWithChildren
   '/standards': typeof StandardsRoute
+  '/certificate/$certNo': typeof CertificateCertNoRoute
   '/marketplace/$projectId': typeof MarketplaceProjectIdRoute
   '/app/measure': typeof AuthenticatedAppMeasureRoute
   '/app/portfolio': typeof AuthenticatedAppPortfolioRoute
+  '/app/verifications': typeof AuthenticatedAppVerificationsRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
@@ -89,9 +104,11 @@ export interface FileRoutesByTo {
   '/map': typeof MapRoute
   '/marketplace': typeof MarketplaceRouteWithChildren
   '/standards': typeof StandardsRoute
+  '/certificate/$certNo': typeof CertificateCertNoRoute
   '/marketplace/$projectId': typeof MarketplaceProjectIdRoute
   '/app/measure': typeof AuthenticatedAppMeasureRoute
   '/app/portfolio': typeof AuthenticatedAppPortfolioRoute
+  '/app/verifications': typeof AuthenticatedAppVerificationsRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
@@ -102,9 +119,11 @@ export interface FileRoutesById {
   '/map': typeof MapRoute
   '/marketplace': typeof MarketplaceRouteWithChildren
   '/standards': typeof StandardsRoute
+  '/certificate/$certNo': typeof CertificateCertNoRoute
   '/marketplace/$projectId': typeof MarketplaceProjectIdRoute
   '/_authenticated/app/measure': typeof AuthenticatedAppMeasureRoute
   '/_authenticated/app/portfolio': typeof AuthenticatedAppPortfolioRoute
+  '/_authenticated/app/verifications': typeof AuthenticatedAppVerificationsRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
@@ -115,9 +134,11 @@ export interface FileRouteTypes {
     | '/map'
     | '/marketplace'
     | '/standards'
+    | '/certificate/$certNo'
     | '/marketplace/$projectId'
     | '/app/measure'
     | '/app/portfolio'
+    | '/app/verifications'
   fileRoutesByTo: FileRoutesByTo
   to:
     | '/'
@@ -126,9 +147,11 @@ export interface FileRouteTypes {
     | '/map'
     | '/marketplace'
     | '/standards'
+    | '/certificate/$certNo'
     | '/marketplace/$projectId'
     | '/app/measure'
     | '/app/portfolio'
+    | '/app/verifications'
   id:
     | '__root__'
     | '/'
@@ -138,9 +161,11 @@ export interface FileRouteTypes {
     | '/map'
     | '/marketplace'
     | '/standards'
+    | '/certificate/$certNo'
     | '/marketplace/$projectId'
     | '/_authenticated/app/measure'
     | '/_authenticated/app/portfolio'
+    | '/_authenticated/app/verifications'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
@@ -151,6 +176,7 @@ export interface RootRouteChildren {
   MapRoute: typeof MapRoute
   MarketplaceRoute: typeof MarketplaceRouteWithChildren
   StandardsRoute: typeof StandardsRoute
+  CertificateCertNoRoute: typeof CertificateCertNoRoute
 }
 
 declare module '@tanstack/react-router' {
@@ -211,6 +237,20 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof MarketplaceProjectIdRouteImport
       parentRoute: typeof MarketplaceRoute
     }
+    '/certificate/$certNo': {
+      id: '/certificate/$certNo'
+      path: '/certificate/$certNo'
+      fullPath: '/certificate/$certNo'
+      preLoaderRoute: typeof CertificateCertNoRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/_authenticated/app/verifications': {
+      id: '/_authenticated/app/verifications'
+      path: '/app/verifications'
+      fullPath: '/app/verifications'
+      preLoaderRoute: typeof AuthenticatedAppVerificationsRouteImport
+      parentRoute: typeof AuthenticatedRoute
+    }
     '/_authenticated/app/portfolio': {
       id: '/_authenticated/app/portfolio'
       path: '/app/portfolio'
@@ -231,11 +271,13 @@ declare module '@tanstack/react-router' {
 interface AuthenticatedRouteChildren {
   AuthenticatedAppMeasureRoute: typeof AuthenticatedAppMeasureRoute
   AuthenticatedAppPortfolioRoute: typeof AuthenticatedAppPortfolioRoute
+  AuthenticatedAppVerificationsRoute: typeof AuthenticatedAppVerificationsRoute
 }
 
 const AuthenticatedRouteChildren: AuthenticatedRouteChildren = {
   AuthenticatedAppMeasureRoute: AuthenticatedAppMeasureRoute,
   AuthenticatedAppPortfolioRoute: AuthenticatedAppPortfolioRoute,
+  AuthenticatedAppVerificationsRoute: AuthenticatedAppVerificationsRoute,
 }
 
 const AuthenticatedRouteWithChildren = AuthenticatedRoute._addFileChildren(
@@ -262,6 +304,7 @@ const rootRouteChildren: RootRouteChildren = {
   MapRoute: MapRoute,
   MarketplaceRoute: MarketplaceRouteWithChildren,
   StandardsRoute: StandardsRoute,
+  CertificateCertNoRoute: CertificateCertNoRoute,
 }
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)
