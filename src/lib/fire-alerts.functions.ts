@@ -17,8 +17,13 @@ export type FireEvent = {
  */
 export const getActiveFires = createServerFn({ method: "GET" }).handler(async () => {
   try {
-    const url =
-      "https://eonet.gsfc.nasa.gov/api/v3/events?category=wildfires&status=open&days=10&limit=50";
+    // Configurable via env: EONET_DAYS (default 30) and EONET_LIMIT (default 50).
+    // Clamped to EONET's supported ranges to avoid 4xx responses.
+    const rawDays = Number(process.env.EONET_DAYS ?? 30);
+    const rawLimit = Number(process.env.EONET_LIMIT ?? 50);
+    const days = Number.isFinite(rawDays) ? Math.min(365, Math.max(1, Math.trunc(rawDays))) : 30;
+    const limit = Number.isFinite(rawLimit) ? Math.min(500, Math.max(1, Math.trunc(rawLimit))) : 50;
+    const url = `https://eonet.gsfc.nasa.gov/api/v3/events?category=wildfires&status=open&days=${days}&limit=${limit}`;
     const res = await fetch(url, { headers: { accept: "application/json" } });
     if (!res.ok) {
       return { events: [] as FireEvent[], error: `EONET ${res.status}` };
