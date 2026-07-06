@@ -48,49 +48,135 @@ function Index() {
 
 function Hero() {
   return (
-    <header id="home" className="mx-auto grid max-w-7xl items-center gap-12 px-6 py-16 lg:grid-cols-2 lg:py-24">
-      <div className="space-y-6">
-        <span className="inline-block rounded-full bg-emerald-100 px-4 py-1.5 text-sm font-semibold text-forest">
-          🚀 Web3 GIS Carbon Protocol
-        </span>
-        <h1 className="text-4xl font-extrabold leading-tight tracking-tight text-foreground lg:text-5xl">
-          Decentralized Carbon Offset Powered by Real-Time GIS &amp; Blockchain
-        </h1>
-        <p className="text-lg text-muted-foreground">
-          Monitor forest land area precisely using remote-sensing satellites and prevent
-          deforestation integrity loss with automated AI disaster checks.
-        </p>
-        <div className="flex flex-col gap-3 pt-2 sm:flex-row sm:gap-4">
-          <Link
-            to="/marketplace"
-            className="rounded-xl bg-forest px-8 py-3.5 text-center font-semibold text-white shadow-lg transition hover:bg-forest-deep"
-          >
-            Explore Marketplace
-          </Link>
-          <Link
-            to="/marketplace"
-            className="rounded-xl border-2 border-border px-8 py-3.5 text-center font-semibold text-foreground transition hover:border-forest hover:text-forest"
-          >
-            Browse Projects
-          </Link>
+    <header id="home" className="relative overflow-hidden bg-[#06140d] text-white">
+      <style>{`
+        @keyframes chero-pan { from { background-position: 0 0, 0 0 } to { background-position: 44px 44px, 44px 44px } }
+        @keyframes chero-spin { to { transform: rotate(360deg) } }
+        @keyframes chero-orbit { to { transform: rotate(360deg) } }
+        @keyframes chero-float { 0%,100% { transform: translateY(0) } 50% { transform: translateY(-10px) } }
+        @keyframes chero-ping { 0% { transform: scale(.85); opacity:.7 } 100% { transform: scale(1.4); opacity:0 } }
+        @keyframes chero-shine { to { background-position: 200% center } }
+        .chero-grid { background-image: linear-gradient(rgba(16,185,129,.14) 1px, transparent 1px), linear-gradient(90deg, rgba(16,185,129,.14) 1px, transparent 1px); background-size: 44px 44px; animation: chero-pan 22s linear infinite; -webkit-mask-image: radial-gradient(ellipse at 65% 35%, #000 25%, transparent 72%); mask-image: radial-gradient(ellipse at 65% 35%, #000 25%, transparent 72%); }
+        .chero-dots { background-image: radial-gradient(rgba(14,165,233,.5) 1px, transparent 1px); background-size: 22px 22px; opacity:.15; }
+        .chero-shine { background: linear-gradient(100deg, #34d399 0%, #22d3ee 30%, #a7f3d0 55%, #22d3ee 75%, #34d399 100%); background-size: 200% auto; -webkit-background-clip: text; background-clip: text; color: transparent; animation: chero-shine 6s linear infinite; }
+        .chero-spin { animation: chero-spin 7s linear infinite; }
+        .chero-orbit { animation: chero-orbit 16s linear infinite; }
+        @media (prefers-reduced-motion: reduce) { .chero-grid,.chero-spin,.chero-orbit,.chero-shine { animation: none !important } }
+      `}</style>
+
+      {/* background layers */}
+      <div className="chero-grid pointer-events-none absolute inset-0" />
+      <div className="chero-dots pointer-events-none absolute inset-0" />
+      <div className="pointer-events-none absolute -right-32 -top-24 size-[32rem] rounded-full bg-emerald-500/20 blur-3xl" />
+      <div className="pointer-events-none absolute -left-24 bottom-0 size-96 rounded-full bg-sky-500/15 blur-3xl" />
+      <div className="pointer-events-none absolute inset-x-0 top-0 h-px bg-gradient-to-r from-transparent via-emerald-400/60 to-transparent" />
+
+      <div className="relative mx-auto grid max-w-7xl items-center gap-12 px-6 py-20 lg:grid-cols-2 lg:py-28">
+        {/* left */}
+        <div className="space-y-6">
+          <span className="inline-flex items-center gap-2 rounded-full border border-emerald-400/30 bg-emerald-400/10 px-4 py-1.5 text-sm font-semibold text-emerald-200 backdrop-blur">
+            <span className="relative flex size-2">
+              <span className="absolute inline-flex size-full animate-ping rounded-full bg-emerald-400 opacity-75" />
+              <span className="relative inline-flex size-2 rounded-full bg-emerald-400" />
+            </span>
+            Web3 · GIS · Real-time satellite protocol
+          </span>
+
+          <h1 className="text-4xl font-extrabold leading-[1.05] tracking-tight sm:text-5xl lg:text-6xl">
+            Carbon Credits,
+            <br />
+            <span className="chero-shine">Verified From Orbit.</span>
+          </h1>
+
+          <p className="max-w-xl text-lg text-emerald-50/70">
+            CarbonMaps measures every hectare by satellite, certifies it through independent
+            verification, and settles it on-chain.{" "}
+            <span className="font-semibold text-white">Proof, not promises.</span>
+          </p>
+
+          <div className="flex flex-col gap-3 pt-2 sm:flex-row sm:gap-4">
+            <Link
+              to="/marketplace"
+              className="rounded-xl bg-emerald-500 px-8 py-3.5 text-center font-semibold text-[#06140d] shadow-[0_0_30px_-4px_rgba(16,185,129,.7)] transition hover:bg-emerald-400"
+            >
+              Explore Marketplace
+            </Link>
+            <Link
+              to="/map"
+              className="rounded-xl border border-white/25 bg-white/5 px-8 py-3.5 text-center font-semibold text-white backdrop-blur transition hover:border-emerald-400/60 hover:bg-white/10"
+            >
+              Launch Live Map →
+            </Link>
+          </div>
+
+          <div className="flex flex-wrap items-center gap-x-5 gap-y-2 pt-3 text-xs text-emerald-50/60">
+            <span className="inline-flex items-center gap-1.5"><Flame className="size-3.5 text-amber-brand" /> NASA EONET live</span>
+            <span className="inline-flex items-center gap-1.5"><Award className="size-3.5 text-emerald-300" /> Verra &amp; Gold Standard</span>
+            <span className="inline-flex items-center gap-1.5"><LinkIcon className="size-3.5 text-sky-300" /> On-chain settlement</span>
+          </div>
+
+          <div className="mt-6 flex gap-8 border-t border-white/10 pt-6">
+            <div>
+              <div className="text-2xl font-extrabold text-white"><CountUp end={1245000} />+</div>
+              <div className="text-xs text-emerald-50/50">hectares monitored</div>
+            </div>
+            <div>
+              <div className="text-2xl font-extrabold text-white"><CountUp end={4} /></div>
+              <div className="text-xs text-emerald-50/50">carbon ecosystems</div>
+            </div>
+            <div>
+              <div className="text-2xl font-extrabold text-emerald-300">Live</div>
+              <div className="text-xs text-emerald-50/50">satellite telemetry</div>
+            </div>
+          </div>
         </div>
-      </div>
-      <div className="relative flex h-80 items-center justify-center overflow-hidden rounded-3xl border border-emerald-200/50 bg-gradient-to-br from-emerald-50 to-emerald-100 p-8 shadow-inner lg:h-96">
-        <div
-          className="absolute inset-0 animate-pulse opacity-25"
-          style={{
-            backgroundImage: "radial-gradient(#0EA5E9 1px, transparent 1px)",
-            backgroundSize: "16px 16px",
-          }}
-        />
-        <div className="absolute inset-0 bg-gradient-to-tr from-transparent via-emerald-50/0 to-sky-100/30" />
-        <div className="relative z-10 text-center">
-          <Satellite className="mx-auto mb-3 size-14 text-forest" />
-          <span className="block text-xl font-extrabold text-forest">Satellite Matrix Active</span>
-          <span className="text-sm text-muted-foreground">Scanning &amp; Mapping Forest Land Biomass</span>
-          <div className="mt-4 inline-flex items-center gap-2 rounded-full bg-white/80 px-3 py-1 text-xs font-medium text-forest shadow-sm">
-            <span className="size-2 animate-pulse rounded-full bg-emerald-brand" />
-            Live telemetry
+
+        {/* right: radar / satellite scanner */}
+        <div className="relative mx-auto flex aspect-square w-full max-w-md items-center justify-center">
+          {/* rings */}
+          {[0, 1, 2].map((i) => (
+            <div
+              key={i}
+              className="absolute rounded-full border border-emerald-400/20"
+              style={{ inset: `${i * 13}%` }}
+            />
+          ))}
+          {/* radar sweep */}
+          <div
+            className="chero-spin absolute inset-[6%] rounded-full"
+            style={{
+              background:
+                "conic-gradient(from 0deg, rgba(16,185,129,0) 0deg, rgba(16,185,129,0) 300deg, rgba(16,185,129,.45) 355deg, rgba(52,211,153,.85) 360deg)",
+              WebkitMaskImage: "radial-gradient(circle, #000 60%, transparent 62%)",
+              maskImage: "radial-gradient(circle, #000 60%, transparent 62%)",
+            }}
+          />
+          {/* orbit + satellite */}
+          <div className="chero-orbit absolute inset-[2%]">
+            <div className="absolute left-1/2 top-0 -translate-x-1/2">
+              <div className="flex size-9 items-center justify-center rounded-xl border border-sky-300/40 bg-[#06140d]/80 shadow-[0_0_20px_-2px_rgba(14,165,233,.8)] backdrop-blur">
+                <Satellite className="size-5 text-sky-300" />
+              </div>
+            </div>
+          </div>
+          {/* core */}
+          <div className="relative z-10 flex size-28 items-center justify-center rounded-full bg-gradient-to-br from-emerald-400 to-sky-500 shadow-[0_0_50px_-6px_rgba(16,185,129,.9)]">
+            <span className="absolute inline-flex size-28 rounded-full bg-emerald-400/40" style={{ animation: "chero-ping 2.6s ease-out infinite" }} />
+            <MapIcon className="relative size-12 text-[#06140d]" />
+          </div>
+
+          {/* floating data chips */}
+          <div className="absolute -left-2 top-6 rounded-xl border border-white/10 bg-white/5 px-3 py-2 text-xs backdrop-blur" style={{ animation: "chero-float 6s ease-in-out infinite" }}>
+            <div className="font-bold text-white">1,245,000 Ha</div>
+            <div className="text-emerald-50/50">monitored</div>
+          </div>
+          <div className="absolute -right-2 top-1/3 rounded-xl border border-white/10 bg-white/5 px-3 py-2 text-xs backdrop-blur" style={{ animation: "chero-float 6s ease-in-out infinite", animationDelay: "1.2s" }}>
+            <div className="font-bold text-emerald-300">0 anomalies</div>
+            <div className="text-emerald-50/50">systems secure</div>
+          </div>
+          <div className="absolute bottom-6 right-4 rounded-xl border border-white/10 bg-white/5 px-3 py-2 text-xs backdrop-blur" style={{ animation: "chero-float 6s ease-in-out infinite", animationDelay: "2.1s" }}>
+            <div className="font-bold text-sky-300">CO₂e verified</div>
+            <div className="text-emerald-50/50">on-chain</div>
           </div>
         </div>
       </div>
