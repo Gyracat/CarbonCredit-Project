@@ -4,8 +4,9 @@ import { useQuery } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
 import { getActiveFires } from "@/lib/fire-alerts.functions";
 import { getProjectGeoPoints } from "@/lib/marketplace.functions";
+import { getProjectWeather, getWeatherTileLayer } from "@/lib/weather.functions";
 import { SiteNav, SiteFooter } from "@/components/landing/site-chrome";
-import { Flame, Leaf, Satellite, MapPin, Layers, Map as MapIcon, Globe2 } from "lucide-react";
+import { Flame, Leaf, Satellite, MapPin, Layers, Map as MapIcon, Globe2, CloudRain, Thermometer } from "lucide-react";
 
 export const Route = createFileRoute("/map")({
   ssr: false,
