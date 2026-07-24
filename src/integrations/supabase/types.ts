@@ -240,6 +240,67 @@ export type Database = {
         }
         Relationships: []
       }
+      retirements: {
+        Row: {
+          beneficiary_name: string | null
+          buyer_id: string
+          certificate_no: string
+          created_at: string | null
+          credit_id: string
+          id: string
+          project_id: string
+          reason: string
+          transaction_id: string
+          volume_cct: number
+        }
+        Insert: {
+          beneficiary_name?: string | null
+          buyer_id: string
+          certificate_no: string
+          created_at?: string | null
+          credit_id: string
+          id?: string
+          project_id: string
+          reason: string
+          transaction_id: string
+          volume_cct: number
+        }
+        Update: {
+          beneficiary_name?: string | null
+          buyer_id?: string
+          certificate_no?: string
+          created_at?: string | null
+          credit_id?: string
+          id?: string
+          project_id?: string
+          reason?: string
+          transaction_id?: string
+          volume_cct?: number
+        }
+        Relationships: [
+          {
+            foreignKeyName: "retirements_credit_id_fkey"
+            columns: ["credit_id"]
+            isOneToOne: false
+            referencedRelation: "carbon_credits"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "retirements_project_id_fkey"
+            columns: ["project_id"]
+            isOneToOne: false
+            referencedRelation: "projects"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "retirements_transaction_id_fkey"
+            columns: ["transaction_id"]
+            isOneToOne: false
+            referencedRelation: "transactions"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       transactions: {
         Row: {
           buyer_id: string
@@ -248,6 +309,7 @@ export type Database = {
           credit_id: string
           id: string
           project_id: string
+          retired_volume: number | null
           seller_id: string | null
           total_matic: number
           tx_hash: string
@@ -261,6 +323,7 @@ export type Database = {
           credit_id: string
           id?: string
           project_id: string
+          retired_volume?: number | null
           seller_id?: string | null
           total_matic: number
           tx_hash: string
@@ -274,6 +337,7 @@ export type Database = {
           credit_id?: string
           id?: string
           project_id?: string
+          retired_volume?: number | null
           seller_id?: string | null
           total_matic?: number
           tx_hash?: string
@@ -359,6 +423,20 @@ export type Database = {
           id: string
           total_matic: number
           tx_hash: string
+          volume_cct: number
+        }[]
+      }
+      retire_credit: {
+        Args: {
+          p_beneficiary?: string
+          p_reason: string
+          p_transaction_id: string
+          p_volume: number
+        }
+        Returns: {
+          certificate_no: string
+          created_at: string
+          id: string
           volume_cct: number
         }[]
       }

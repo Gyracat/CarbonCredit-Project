@@ -40,7 +40,7 @@ export const getMyPurchases = createServerFn({ method: "GET" })
     const { data, error } = await supabase
       .from("transactions")
       .select(
-        `id, volume_cct, unit_price_matic, total_matic, tx_hash, created_at,
+        `id, volume_cct, unit_price_matic, total_matic, tx_hash, created_at, retired_volume,
          projects:project_id ( id, name, ecosystem, cover_emoji, region, country ),
          carbon_credits:credit_id ( certificate_no, standard )`,
       )

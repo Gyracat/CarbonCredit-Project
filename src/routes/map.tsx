@@ -4,8 +4,9 @@ import { useQuery } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
 import { getActiveFires } from "@/lib/fire-alerts.functions";
 import { getProjectGeoPoints } from "@/lib/marketplace.functions";
+import { getProjectWeather, getWeatherTileLayer } from "@/lib/weather.functions";
 import { SiteNav, SiteFooter } from "@/components/landing/site-chrome";
-import { Flame, Leaf, Satellite, MapPin, Layers, Map as MapIcon, Globe2 } from "lucide-react";
+import { Flame, Leaf, Satellite, MapPin, Layers, Map as MapIcon, Globe2, CloudRain, Thermometer } from "lucide-react";
 
 export const Route = createFileRoute("/map")({
   ssr: false,
@@ -73,13 +74,37 @@ function MapPage() {
     staleTime: 5 * 60 * 1000,
   });
 
+  const weatherTileFetcher = useServerFn(getWeatherTileLayer);
+  const weatherTileQ = useQuery({
+    queryKey: ["weather-tiles"],
+    queryFn: () => weatherTileFetcher(),
+    staleTime: 10 * 60 * 1000,
+  });
+
   const fires = (fireQ.data?.events ?? []).filter((e) => e.lat !== null && e.lng !== null);
   const projects = projQ.data ?? [];
 
+  const weatherProjectFetcher = useServerFn(getProjectWeather);
+  const weatherProjectQ = useQuery({
+    queryKey: ["project-weather"],
+    queryFn: () =>
+      weatherProjectFetcher({
+        data: projects.map((p) => ({
+          projectId: p.id,
+          name: p.name,
+          lat: p.lat,
+          lng: p.lng,
+        })),
+      }),
+    enabled: projects.length > 0,
+    staleTime: 10 * 60 * 1000,
+  });
   const [base, setBase] = useState<BaseKey>("voyager");
   const [showFires, setShowFires] = useState(true);
   const [showHeat, setShowHeat] = useState(true);
   const [showProjects, setShowProjects] = useState(true);
+  const [showPrecip, setShowPrecip] = useState(false);
+  const [showTemp, setShowTemp] = useState(false);
   const [focusId, setFocusId] = useState<string>("");
 
   const totalCarbon = useMemo(
@@ -94,6 +119,8 @@ function MapPage() {
   const fireLayerRef = useRef<any>(null);
   const fireMarkersRef = useRef<any[]>([]);
   const projLayerRef = useRef<any>(null);
+  const precipLayerRef = useRef<any>(null);
+  const tempLayerRef = useRef<any>(null);
   const fittedRef = useRef(false);
   const [ready, setReady] = useState(false);
 
@@ -289,6 +316,37 @@ function MapPage() {
     })();
   }, [ready, showProjects, projects.length]);
 
+  // ---- weather overlay layers (precipitation / temperature) ----
+  useEffect(() => {
+    if (!ready || !mapInstance.current || !weatherTileQ.data?.enabled) return;
+    (async () => {
+      const L = (await import("leaflet")).default;
+      const map = mapInstance.current;
+      if (precipLayerRef.current) {
+        map.removeLayer(precipLayerRef.current);
+        precipLayerRef.current = null;
+      }
+      if (tempLayerRef.current) {
+        map.removeLayer(tempLayerRef.current);
+        tempLayerRef.current = null;
+      }
+      if (showPrecip && weatherTileQ.data.precipitation) {
+        precipLayerRef.current = L.tileLayer(weatherTileQ.data.precipitation, {
+          attribution: weatherTileQ.data.attribution,
+          opacity: 0.65,
+          maxZoom: 18,
+        }).addTo(map);
+      }
+      if (showTemp && weatherTileQ.data.temperature) {
+        tempLayerRef.current = L.tileLayer(weatherTileQ.data.temperature, {
+          attribution: weatherTileQ.data.attribution,
+          opacity: 0.55,
+          maxZoom: 18,
+        }).addTo(map);
+      }
+    })();
+  }, [ready, showPrecip, showTemp, weatherTileQ.data]);
+
   // ---- fly to a selected project ----
   useEffect(() => {
     if (!ready || !mapInstance.current || !focusId) return;
@@ -307,12 +365,13 @@ function MapPage() {
             <Satellite className="size-7 text-forest" /> Live GIS Map
           </h1>
           <p className="mt-1 text-muted-foreground">
-            Real project data plotted live · NASA EONET wildfire feed · free basemaps, no API key.
+            Real project data plotted live · NASA EONET wildfire feed · OpenWeather layers · free basemaps, no API key.
           </p>
           <div className="mt-4 flex flex-wrap gap-3">
             <StatChip color="text-forest" label="Projects" value={projQ.isLoading ? "…" : projects.length.toLocaleString()} />
             <StatChip color="text-emerald-600" label="Total carbon" value={projQ.isLoading ? "…" : `${Math.round(totalCarbon).toLocaleString()} tC`} />
             <StatChip color="text-alert" label="Active fires (10d)" value={fireQ.isLoading ? "…" : fires.length.toLocaleString()} />
+            <StatChip color="text-sky" label="Weather" value={weatherTileQ.data?.enabled ? "Live" : "API key needed"} />
           </div>
         </div>
 
@@ -364,6 +423,12 @@ function MapPage() {
             <Toggle on={showFires} onClick={() => setShowFires((v) => !v)} tone="alert">
               <Flame className="size-4" /> Fire heat · {fires.length}
             </Toggle>
+            <Toggle on={showPrecip} onClick={() => setShowPrecip((v) => !v)} tone="sky">
+              <CloudRain className="size-4" /> Rain
+            </Toggle>
+            <Toggle on={showTemp} onClick={() => setShowTemp((v) => !v)} tone="sky">
+              <Thermometer className="size-4" /> Temp
+            </Toggle>
           </div>
         </div>
 
@@ -399,6 +464,9 @@ function MapPage() {
               <p className="mt-1 text-[11px] text-muted-foreground">Pin size = carbon volume</p>
             </div>
           </div>
+
+          {/* weather card for focused project */}
+          <ProjectWeatherCard focusId={focusId} projects={projects} weather={weatherProjectQ.data} />
         </div>
 
         <div className="mt-4 flex flex-wrap items-center gap-4 text-xs text-muted-foreground">
@@ -407,7 +475,8 @@ function MapPage() {
           <span className="ml-auto">
             Data: <a className="underline" href="https://carto.com/basemaps/" target="_blank" rel="noreferrer">CARTO</a> ·{" "}
             <a className="underline" href="https://www.esri.com/" target="_blank" rel="noreferrer">Esri</a> ·{" "}
-            <a className="underline" href="https://eonet.gsfc.nasa.gov/" target="_blank" rel="noreferrer">NASA EONET</a>
+            <a className="underline" href="https://eonet.gsfc.nasa.gov/" target="_blank" rel="noreferrer">NASA EONET</a> ·{" "}
+            <a className="underline" href="https://openweathermap.org/" target="_blank" rel="noreferrer">OpenWeather</a>
           </span>
         </div>
       </section>
@@ -433,12 +502,14 @@ function Toggle({
 }: {
   on: boolean;
   onClick: () => void;
-  tone: "forest" | "alert";
+  tone: "forest" | "alert" | "sky";
   children: React.ReactNode;
 }) {
   const onCls =
     tone === "forest"
       ? "border-forest/40 bg-emerald-50 text-forest"
+      : tone === "sky"
+      ? "border-sky/40 bg-sky-50 text-sky"
       : "border-alert/40 bg-red-50 text-alert";
   return (
     <button
@@ -463,6 +534,38 @@ function LegendBar({ label, colors }: { label: string; colors: string[] }) {
       </span>
       <span className="font-medium">high</span>
     </span>
+  );
+}
+
+function ProjectWeatherCard({
+  focusId,
+  projects,
+  weather,
+}: {
+  focusId: string;
+  projects: { id: string; name: string; lat: number; lng: number }[];
+  weather: { enabled: boolean; projects: Array<{ projectId: string; name: string; tempC: number | null; humidity: number | null; windSpeed: number | null; condition: string | null; icon: string | null }>; error: string | null } | undefined;
+}) {
+  if (!focusId || !weather?.enabled) return null;
+  const p = projects.find((x) => x.id === focusId);
+  const w = weather.projects.find((x) => x.projectId === focusId);
+  if (!p || !w || w.tempC === null) return null;
+  return (
+    <div className="absolute right-4 top-4 z-[500] max-w-[220px] rounded-xl border border-border bg-white/95 p-3 shadow-lg backdrop-blur">
+      <p className="text-[11px] font-bold uppercase tracking-wider text-muted-foreground">Current weather</p>
+      <p className="mt-1 text-sm font-semibold text-foreground">{p.name}</p>
+      <div className="mt-2 flex items-center gap-2">
+        {w.icon && <img src={`https://openweathermap.org/img/wn/${w.icon}.png`} alt={w.condition ?? ""} className="size-8" />}
+        <div>
+          <p className="text-xl font-bold text-sky">{w.tempC}°C</p>
+          <p className="text-xs text-muted-foreground">{w.condition}</p>
+        </div>
+      </div>
+      <div className="mt-2 grid grid-cols-2 gap-2 text-xs text-muted-foreground">
+        <span>💧 {w.humidity ?? "—"}%</span>
+        <span>💨 {w.windSpeed ?? "—"} m/s</span>
+      </div>
+    </div>
   );
 }
 
