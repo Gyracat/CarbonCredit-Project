@@ -464,6 +464,9 @@ function MapPage() {
               <p className="mt-1 text-[11px] text-muted-foreground">Pin size = carbon volume</p>
             </div>
           </div>
+
+          {/* weather card for focused project */}
+          <ProjectWeatherCard focusId={focusId} projects={projects} weather={weatherProjectQ.data} />
         </div>
 
         <div className="mt-4 flex flex-wrap items-center gap-4 text-xs text-muted-foreground">
