@@ -316,6 +316,37 @@ function MapPage() {
     })();
   }, [ready, showProjects, projects.length]);
 
+  // ---- weather overlay layers (precipitation / temperature) ----
+  useEffect(() => {
+    if (!ready || !mapInstance.current || !weatherTileQ.data?.enabled) return;
+    (async () => {
+      const L = (await import("leaflet")).default;
+      const map = mapInstance.current;
+      if (precipLayerRef.current) {
+        map.removeLayer(precipLayerRef.current);
+        precipLayerRef.current = null;
+      }
+      if (tempLayerRef.current) {
+        map.removeLayer(tempLayerRef.current);
+        tempLayerRef.current = null;
+      }
+      if (showPrecip && weatherTileQ.data.precipitation) {
+        precipLayerRef.current = L.tileLayer(weatherTileQ.data.precipitation, {
+          attribution: weatherTileQ.data.attribution,
+          opacity: 0.65,
+          maxZoom: 18,
+        }).addTo(map);
+      }
+      if (showTemp && weatherTileQ.data.temperature) {
+        tempLayerRef.current = L.tileLayer(weatherTileQ.data.temperature, {
+          attribution: weatherTileQ.data.attribution,
+          opacity: 0.55,
+          maxZoom: 18,
+        }).addTo(map);
+      }
+    })();
+  }, [ready, showPrecip, showTemp, weatherTileQ.data]);
+
   // ---- fly to a selected project ----
   useEffect(() => {
     if (!ready || !mapInstance.current || !focusId) return;
