@@ -99,6 +99,7 @@ function MapPage() {
     enabled: projects.length > 0,
     staleTime: 10 * 60 * 1000,
   });
+  const [base, setBase] = useState<BaseKey>("voyager");
   const [showFires, setShowFires] = useState(true);
   const [showHeat, setShowHeat] = useState(true);
   const [showProjects, setShowProjects] = useState(true);
