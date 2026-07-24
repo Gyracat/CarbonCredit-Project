@@ -80,6 +80,10 @@ function MapPage() {
     queryFn: () => weatherTileFetcher(),
     staleTime: 10 * 60 * 1000,
   });
+
+  const fires = (fireQ.data?.events ?? []).filter((e) => e.lat !== null && e.lng !== null);
+  const projects = projQ.data ?? [];
+
   const weatherProjectFetcher = useServerFn(getProjectWeather);
   const weatherProjectQ = useQuery({
     queryKey: ["project-weather"],
@@ -95,11 +99,6 @@ function MapPage() {
     enabled: projects.length > 0,
     staleTime: 10 * 60 * 1000,
   });
-
-  const fires = (fireQ.data?.events ?? []).filter((e) => e.lat !== null && e.lng !== null);
-  const projects = projQ.data ?? [];
-
-  const [base, setBase] = useState<BaseKey>("voyager");
   const [showFires, setShowFires] = useState(true);
   const [showHeat, setShowHeat] = useState(true);
   const [showProjects, setShowProjects] = useState(true);
