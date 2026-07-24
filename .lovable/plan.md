@@ -1,54 +1,84 @@
+# Plan: Carbon Credit Retirement + OpenWeather Map Layer
 
-# CarbonMaps — Build Plan
+## Goals
+1. Let users **retire purchased carbon credits** to claim a real CO₂ offset, generating a permanent retirement certificate.
+2. Add an **OpenWeather layer** to the live map (temperature and/or precipitation) so visitors can see climate context around each project.
+3. Keep English as the site language; no Thai/i18n work.
 
-A polished hackathon demo of a Web3 GIS carbon credit protocol. **Zero paid APIs, zero API keys** — every Web3, satellite, and disaster feature is simulated. Lovable Cloud (Supabase) is the only real backend.
+## 1. Carbon Credit Retirement
 
-## Phase 1 — Design system + Landing page
-- Set Tailwind theme tokens in `src/styles.css` to match the reference: forest `#1E4620` (primary), sky `#0EA5E9` (accent), `#F8FAFC` background, emerald success, amber warning, red alert. Inter font, rounded-2xl/3xl, soft shadows.
-- Build `/` (route `src/routes/index.tsx`) matching the example HTML exactly:
-  1. Sticky navbar with logo (Carbon in forest, Maps in sky), nav links, "🔌 Connect Wallet" pill (simulated, stores fake `0x…` address in Zustand).
-  2. 2-col hero with badge, H1, subtext, CTAs; right side gradient panel with animated dotted radial "Satellite Matrix Active".
-  3. Live metrics strip — 3 cards with animated count-up (Land Area, Fire Alerts, Latest NFT).
-  4. 4 Core Pillars cards.
-  5. 4 Ecosystem Modules (Mangrove/Seaweed/Forest/Peatland) with carbon factors.
-  6. Marketplace preview — 3 project cards including one paused/locked.
-  7. "How CarbonMaps Works" 4-step on forest-green band.
-  8. Footer.
+### New database table: `public.retirements`
+```sql
+CREATE TABLE public.retirements (
+  id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+  transaction_id uuid REFERENCES public.transactions(id) ON DELETE RESTRICT NOT NULL,
+  buyer_id uuid NOT NULL,
+  project_id uuid NOT NULL,
+  credit_id uuid NOT NULL,
+  volume_cct numeric NOT NULL CHECK (volume_cct > 0),
+  reason text NOT NULL,
+  beneficiary_name text,
+  certificate_no text UNIQUE NOT NULL,
+  created_at timestamptz DEFAULT now()
+);
+```
+GRANT SELECT/INSERT to `authenticated`, ALL to `service_role`. RLS: users can only see/insert their own retirements.
 
-## Phase 2 — Lovable Cloud + Auth + Roles
-- Enable Lovable Cloud.
-- Migration creates: `profiles`, `user_roles` (enum: customer | consultant | admin) with `has_role()` security-definer fn, `projects`, `certifications`, `carbon_credits`, `transactions`, `disaster_alerts`. RLS + GRANTs per rules. Public can read available marketplace listings.
-- `/login`, `/register` (role select), simulated wallet-connect modal.
-- Seed 3 demo accounts via migration: `customer@demo`, `consultant@demo`, `admin@demo` (shared password).
-- `_authenticated` layout route gating `/app/*`.
+### Backend (`src/lib/retirements.functions.ts`)
+- `getMyRetirements()` — list authenticated user's retired credits with project + certificate details.
+- `retireCredits(input)` — atomic RPC-backed action:
+  - Validate the user owns the transaction / has enough unretired volume.
+  - Generate a unique `RET-XXXXXX` certificate number.
+  - Insert a retirement row and mark the transaction's retired volume.
+  - Return the retirement record + certificate URL.
+- RPC function `retire_credit(p_transaction_id, p_volume, p_reason, p_beneficiary)` using `SELECT ... FOR UPDATE` to avoid race conditions.
 
-## Phase 3 — Role-aware dashboard
-- `/app` redirects based on role.
-- Customer dash: my projects, credits, quick links to Calculator/Map.
-- Consultant dash (`/app/verify`): verification queue with audit notes + Approve/Request changes/Reject.
-- Admin dash (`/app/admin`): KPI cards + Recharts charts + users/projects/transactions tables.
+### Frontend
+- `Portfolio` page: add a **Retire** button per purchase row that opens a modal asking for `volume`, `reason`, and optional `beneficiary name`.
+- New route `/app/retirements` — a table of all retired credits with certificate numbers, dates, and CO₂ impact totals.
+- New route `/retirement/$certNo` — public certificate page showing:
+  - Retirement ID, date, beneficiary, reason, volume, CO₂e offset
+  - Project name, ecosystem, region, standard
+  - Verified badge + print-friendly layout
+- Update `SiteNav` to include a "Retirements" link under the user menu.
+- Update `Portfolio` KPIs to show "Retired credits" and "Active credits".
 
-## Phase 4 — Carbon Calculator + Seaweed Engine
-- `/app/calculator`: pick ecosystem + area → Carbon (tC), CO₂e (×3.67), CCT issuable, breakdown chart, "Mint Green NFT / Create Project" (writes row with fake `nft_token_id` + toast w/ fake Polygonscan link).
-- `/app/seaweed-engine`: dedicated inputs (area, species, biomass, growth, cycles, C fraction, efficiency), KPI cards + Recharts line chart of biomass over cycles, "Export to project".
+### Security
+- Use `requireSupabaseAuth` for all retirement fns.
+- RLS policies ensure users cannot retire credits they do not own.
+- No raw error messages leak to the client.
 
-## Phase 5 — Interactive Map
-- `/map` using `react-leaflet` + free OpenStreetMap tiles.
-- Project polygons colored by status (green/amber/red), click → side panel.
-- Customers draw polygon → `turf.js` computes area in Ha → register project.
-- Fake "🛰️ Satellite View" toggle (switches to dark OSM tile variant).
-- "Run AI Integrity Scan" button → 1.5s loader → random secure/anomaly result, updates `disaster_status`.
+## 2. OpenWeather Map Layer
 
-## Phase 6 — Marketplace + Certification
-- `/marketplace`: grid + filters (ecosystem, verification status, price range). Paused projects locked.
-- "Buy Credits" → simulated tx: insert into `transactions` with fake `tx_hash`, toast with Polygonscan-style link.
-- `/app/certifications`: timeline state machine Draft → Submitted → Under Verification → Site Audit → Approved/Rejected. Customer uploads docs to Supabase Storage. On approval, credit lists with certificate ID + standard (Verra VCS / Gold Standard) + simulated NFT mint.
+### Data source
+- OpenWeatherMap API (free tier): `https://api.openweathermap.org/data/2.5/weather` for current conditions + tile server for precipitation/temperature overlays.
+- Requires an OpenWeather API key. We will add it as a secret once the user provides it.
 
-## Tech details
-- Stack: React + Vite + TS + Tailwind (already in template), shadcn/ui, lucide-react, react-leaflet, @turf/turf, recharts, zustand (wallet state), TanStack Router file-based routes, TanStack Query for data.
-- All Web3 (wallet address, tx_hash, token_id, MATIC prices) is generated client-side. No wagmi, no MetaMask, no RPC.
-- Disaster scans and satellite metrics are random/seeded.
-- Build order matches the phases above so each step is demoable.
+### Backend (`src/lib/weather.functions.ts`)
+- `getWeatherForProjects()` — fetch current weather for each project location, with server-side caching to avoid hitting API limits (same pattern as EONET caching).
+- `getWeatherTileLayer()` — return the tile URL + attribution for the selected overlay (precipitation or temperature).
+- Cache TTL configurable via env (`OPENWEATHER_CACHE_TTL_MINUTES`, default 30).
 
-## Out of scope
-- Real blockchain calls, real satellite feeds, real fire/flood APIs, real payment rails. All simulated per the brief.
+### Frontend (`src/routes/map.tsx`)
+- Add a new layer toggle: **Weather** (Precipitation / Temperature / Off).
+- Add a weather tile overlay from OpenWeather when a weather layer is active.
+- Show current weather chips in the project popup (temperature, humidity, wind) when the weather layer is on.
+- Add a legend for the selected weather layer.
+- Keep the existing fire + carbon heat layers intact.
+
+### Secrets needed
+- `OPENWEATHER_API_KEY` (user-provided free API key from openweathermap.org).
+
+## 3. Public Registry / Registry route
+- Create the missing `/registry` route (currently linked in nav but has no page).
+- It will show an anonymized table of all retired credits + issued certificates as a public transparency ledger.
+
+## 4. Out of scope
+- Real Stripe charging (kept as demo checkout for now; can be added later).
+- Thai/English language toggle.
+- Email notifications on retirement.
+
+## 5. Verification
+- Run `tsgo` typecheck after all changes.
+- Use Playwright to verify: retirement modal → certificate page, and map weather toggle.
+- Confirm RLS policies work by checking a different user cannot retire another user's credits.
