@@ -475,7 +475,8 @@ function MapPage() {
           <span className="ml-auto">
             Data: <a className="underline" href="https://carto.com/basemaps/" target="_blank" rel="noreferrer">CARTO</a> ·{" "}
             <a className="underline" href="https://www.esri.com/" target="_blank" rel="noreferrer">Esri</a> ·{" "}
-            <a className="underline" href="https://eonet.gsfc.nasa.gov/" target="_blank" rel="noreferrer">NASA EONET</a>
+            <a className="underline" href="https://eonet.gsfc.nasa.gov/" target="_blank" rel="noreferrer">NASA EONET</a> ·{" "}
+            <a className="underline" href="https://openweathermap.org/" target="_blank" rel="noreferrer">OpenWeather</a>
           </span>
         </div>
       </section>
