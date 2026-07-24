@@ -498,12 +498,14 @@ function Toggle({
 }: {
   on: boolean;
   onClick: () => void;
-  tone: "forest" | "alert";
+  tone: "forest" | "alert" | "sky";
   children: React.ReactNode;
 }) {
   const onCls =
     tone === "forest"
       ? "border-forest/40 bg-emerald-50 text-forest"
+      : tone === "sky"
+      ? "border-sky/40 bg-sky-50 text-sky"
       : "border-alert/40 bg-red-50 text-alert";
   return (
     <button
