@@ -1,14 +1,30 @@
 import { Link, useNavigate } from "@tanstack/react-router";
-import { Sprout, LogOut, UserRound, Heart } from "lucide-react";
+import { Sprout, LogOut, UserRound, Heart, Menu, X } from "lucide-react";
 import { useEffect, useState } from "react";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/lib/use-auth";
 import { toast } from "sonner";
 
+const navLinks = [
+  { to: "/", label: "Home" },
+  { to: "/marketplace", label: "Marketplace" },
+  { to: "/map", label: "Map" },
+  { to: "/standards", label: "Standards" },
+  { to: "/registry", label: "Registry" },
+];
+
+const authenticatedLinks = [
+  { to: "/app/measure", label: "Measure" },
+  { to: "/app/verify", label: "Verify" },
+  { to: "/app/portfolio", label: "Portfolio" },
+  { to: "/app/retirements", label: "Retirements" },
+];
+
 export function SiteNav() {
   const { user, loading } = useAuth();
   const navigate = useNavigate();
   const [open, setOpen] = useState(false);
+  const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
 
   useEffect(() => {
     function close(e: MouseEvent) {
@@ -21,6 +37,7 @@ export function SiteNav() {
   async function signOut() {
     await supabase.auth.signOut();
     toast.success("Signed out");
+    setMobileMenuOpen(false);
     navigate({ to: "/" });
   }
 
@@ -31,30 +48,42 @@ export function SiteNav() {
           <Sprout className="size-6 text-forest" />
           <span className="text-forest">Carbon<span className="text-sky">Maps</span></span>
         </Link>
+
         <div className="hidden gap-7 text-sm font-medium text-muted-foreground md:flex">
-          <Link to="/" className="transition hover:text-forest">Home</Link>
-          <Link to="/marketplace" className="transition hover:text-forest" activeProps={{ className: "text-forest" }}>Marketplace</Link>
-          <Link to="/map" className="transition hover:text-forest" activeProps={{ className: "text-forest" }}>Map</Link>
-          <Link to="/standards" className="transition hover:text-forest" activeProps={{ className: "text-forest" }}>Standards</Link>
-          <Link to="/registry" className="transition hover:text-forest" activeProps={{ className: "text-forest" }}>Registry</Link>
-          <Link to="/donate" className="inline-flex items-center gap-1 font-semibold text-forest transition hover:text-forest-deep" activeProps={{ className: "text-forest-deep" }}>
+          {navLinks.map((l) => (
+            <Link key={l.to} to={l.to} className="transition hover:text-forest" activeProps={{ className: "text-forest" }}>
+              {l.label}
+            </Link>
+          ))}
+          <Link
+            to="/donate"
+            className="inline-flex items-center gap-1 font-semibold text-forest transition hover:text-forest-deep"
+            activeProps={{ className: "text-forest-deep" }}
+          >
             <Heart className="size-4 fill-forest text-forest" /> Donate
           </Link>
-          {user && (
-            <Link to="/app/measure" className="transition hover:text-forest" activeProps={{ className: "text-forest" }}>Measure</Link>
-          )}
-          {user && (
-            <Link to="/app/verify" className="transition hover:text-forest" activeProps={{ className: "text-forest" }}>Verify</Link>
-          )}
-          {user && (
-            <Link to="/app/portfolio" className="transition hover:text-forest" activeProps={{ className: "text-forest" }}>Portfolio</Link>
-          )}
+          {user && authenticatedLinks.map((l) => (
+            <Link key={l.to} to={l.to} className="transition hover:text-forest" activeProps={{ className: "text-forest" }}>
+              {l.label}
+            </Link>
+          ))}
         </div>
+
         <div className="flex items-center gap-2">
+          <button
+            className="rounded-full p-2 text-muted-foreground transition hover:bg-naturebag md:hidden"
+            onClick={() => setMobileMenuOpen((v) => !v)}
+            aria-label="Toggle menu"
+          >
+            {mobileMenuOpen ? <X className="size-6" /> : <Menu className="size-6" />}
+          </button>
+
           {loading ? null : user ? (
-            <div className="relative" data-user-menu>
-              <button onClick={() => setOpen((v) => !v)}
-                className="inline-flex items-center gap-2 rounded-full bg-forest px-4 py-2 text-sm font-semibold text-white transition hover:bg-forest-deep">
+            <div className="relative hidden md:block" data-user-menu>
+              <button
+                onClick={() => setOpen((v) => !v)}
+                className="inline-flex items-center gap-2 rounded-full bg-forest px-4 py-2 text-sm font-semibold text-white transition hover:bg-forest-deep"
+              >
                 <UserRound className="size-4" />
                 <span className="max-w-[140px] truncate">{user.email}</span>
               </button>
@@ -64,6 +93,7 @@ export function SiteNav() {
                   <Link to="/app/verifications" className="block px-4 py-2 text-sm hover:bg-naturebag">My Verifications</Link>
                   <Link to="/app/verify" className="block px-4 py-2 text-sm hover:bg-naturebag">Verification Queue</Link>
                   <Link to="/app/portfolio" className="block px-4 py-2 text-sm hover:bg-naturebag">My Portfolio</Link>
+                  <Link to="/app/retirements" className="block px-4 py-2 text-sm hover:bg-naturebag">My Retirements</Link>
                   <button onClick={signOut} className="flex w-full items-center gap-2 px-4 py-2 text-left text-sm hover:bg-naturebag">
                     <LogOut className="size-4" /> Sign out
                   </button>
@@ -71,12 +101,60 @@ export function SiteNav() {
               )}
             </div>
           ) : (
-            <Link to="/auth" className="rounded-full bg-forest px-4 py-2 text-sm font-semibold text-white shadow-md transition hover:bg-forest-deep">
+            <Link to="/auth" className="hidden rounded-full bg-forest px-4 py-2 text-sm font-semibold text-white shadow-md transition hover:bg-forest-deep md:inline-block">
               Sign in
             </Link>
           )}
         </div>
       </div>
+
+      {mobileMenuOpen && (
+        <div className="border-t border-border bg-white px-6 py-4 md:hidden">
+          <div className="flex flex-col gap-3 text-sm font-medium text-muted-foreground">
+            {navLinks.map((l) => (
+              <Link
+                key={l.to}
+                to={l.to}
+                onClick={() => setMobileMenuOpen(false)}
+                className="transition hover:text-forest"
+                activeProps={{ className: "text-forest" }}
+              >
+                {l.label}
+              </Link>
+            ))}
+            <Link
+              to="/donate"
+              onClick={() => setMobileMenuOpen(false)}
+              className="inline-flex items-center gap-1 font-semibold text-forest transition hover:text-forest-deep"
+              activeProps={{ className: "text-forest-deep" }}
+            >
+              <Heart className="size-4 fill-forest text-forest" /> Donate
+            </Link>
+            {user ? (
+              <>
+                {authenticatedLinks.map((l) => (
+                  <Link
+                    key={l.to}
+                    to={l.to}
+                    onClick={() => setMobileMenuOpen(false)}
+                    className="transition hover:text-forest"
+                    activeProps={{ className: "text-forest" }}
+                  >
+                    {l.label}
+                  </Link>
+                ))}
+                <button onClick={signOut} className="flex w-full items-center gap-2 py-1 text-left text-forest hover:text-forest-deep">
+                  <LogOut className="size-4" /> Sign out
+                </button>
+              </>
+            ) : (
+              <Link to="/auth" onClick={() => setMobileMenuOpen(false)} className="rounded-full bg-forest px-4 py-2 text-center text-sm font-semibold text-white transition hover:bg-forest-deep">
+                Sign in
+              </Link>
+            )}
+          </div>
+        </div>
+      )}
     </nav>
   );
 }
@@ -85,7 +163,7 @@ export function SiteFooter() {
   return (
     <footer className="border-t border-border bg-white py-8">
       <div className="mx-auto max-w-7xl px-6 text-center text-sm text-muted-foreground">
-        © 2026 CarbonMaps Protocol. Built for the hackathon · Real-time data from Lovable Cloud + NASA EONET.
+        © 2026 CarbonMaps Protocol. Built for the hackathon · Real-time data from Lovable Cloud + NASA EONET + OpenWeather.
       </div>
     </footer>
   );
