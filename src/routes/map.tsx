@@ -74,6 +74,28 @@ function MapPage() {
     staleTime: 5 * 60 * 1000,
   });
 
+  const weatherTileFetcher = useServerFn(getWeatherTileLayer);
+  const weatherTileQ = useQuery({
+    queryKey: ["weather-tiles"],
+    queryFn: () => weatherTileFetcher(),
+    staleTime: 10 * 60 * 1000,
+  });
+  const weatherProjectFetcher = useServerFn(getProjectWeather);
+  const weatherProjectQ = useQuery({
+    queryKey: ["project-weather"],
+    queryFn: () =>
+      weatherProjectFetcher({
+        data: projects.map((p) => ({
+          projectId: p.id,
+          name: p.name,
+          lat: p.lat,
+          lng: p.lng,
+        })),
+      }),
+    enabled: projects.length > 0,
+    staleTime: 10 * 60 * 1000,
+  });
+
   const fires = (fireQ.data?.events ?? []).filter((e) => e.lat !== null && e.lng !== null);
   const projects = projQ.data ?? [];
 
@@ -97,6 +119,8 @@ function MapPage() {
   const fireLayerRef = useRef<any>(null);
   const fireMarkersRef = useRef<any[]>([]);
   const projLayerRef = useRef<any>(null);
+  const precipLayerRef = useRef<any>(null);
+  const tempLayerRef = useRef<any>(null);
   const fittedRef = useRef(false);
   const [ready, setReady] = useState(false);
 
