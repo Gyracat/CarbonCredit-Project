@@ -81,6 +81,8 @@ function MapPage() {
   const [showFires, setShowFires] = useState(true);
   const [showHeat, setShowHeat] = useState(true);
   const [showProjects, setShowProjects] = useState(true);
+  const [showPrecip, setShowPrecip] = useState(false);
+  const [showTemp, setShowTemp] = useState(false);
   const [focusId, setFocusId] = useState<string>("");
 
   const totalCarbon = useMemo(
