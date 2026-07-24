@@ -365,12 +365,13 @@ function MapPage() {
             <Satellite className="size-7 text-forest" /> Live GIS Map
           </h1>
           <p className="mt-1 text-muted-foreground">
-            Real project data plotted live · NASA EONET wildfire feed · free basemaps, no API key.
+            Real project data plotted live · NASA EONET wildfire feed · OpenWeather layers · free basemaps, no API key.
           </p>
           <div className="mt-4 flex flex-wrap gap-3">
             <StatChip color="text-forest" label="Projects" value={projQ.isLoading ? "…" : projects.length.toLocaleString()} />
             <StatChip color="text-emerald-600" label="Total carbon" value={projQ.isLoading ? "…" : `${Math.round(totalCarbon).toLocaleString()} tC`} />
             <StatChip color="text-alert" label="Active fires (10d)" value={fireQ.isLoading ? "…" : fires.length.toLocaleString()} />
+            <StatChip color="text-sky" label="Weather" value={weatherTileQ.data?.enabled ? "Live" : "API key needed"} />
           </div>
         </div>
 
@@ -421,6 +422,12 @@ function MapPage() {
             </Toggle>
             <Toggle on={showFires} onClick={() => setShowFires((v) => !v)} tone="alert">
               <Flame className="size-4" /> Fire heat · {fires.length}
+            </Toggle>
+            <Toggle on={showPrecip} onClick={() => setShowPrecip((v) => !v)} tone="sky">
+              <CloudRain className="size-4" /> Rain
+            </Toggle>
+            <Toggle on={showTemp} onClick={() => setShowTemp((v) => !v)} tone="sky">
+              <Thermometer className="size-4" /> Temp
             </Toggle>
           </div>
         </div>
