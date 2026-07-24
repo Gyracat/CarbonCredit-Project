@@ -536,6 +536,38 @@ function LegendBar({ label, colors }: { label: string; colors: string[] }) {
   );
 }
 
+function ProjectWeatherCard({
+  focusId,
+  projects,
+  weather,
+}: {
+  focusId: string;
+  projects: { id: string; name: string; lat: number; lng: number }[];
+  weather: { enabled: boolean; projects: Array<{ projectId: string; name: string; tempC: number | null; humidity: number | null; windSpeed: number | null; condition: string | null; icon: string | null }>; error: string | null } | undefined;
+}) {
+  if (!focusId || !weather?.enabled) return null;
+  const p = projects.find((x) => x.id === focusId);
+  const w = weather.projects.find((x) => x.projectId === focusId);
+  if (!p || !w || w.tempC === null) return null;
+  return (
+    <div className="absolute right-4 top-4 z-[500] max-w-[220px] rounded-xl border border-border bg-white/95 p-3 shadow-lg backdrop-blur">
+      <p className="text-[11px] font-bold uppercase tracking-wider text-muted-foreground">Current weather</p>
+      <p className="mt-1 text-sm font-semibold text-foreground">{p.name}</p>
+      <div className="mt-2 flex items-center gap-2">
+        {w.icon && <img src={`https://openweathermap.org/img/wn/${w.icon}.png`} alt={w.condition ?? ""} className="size-8" />}
+        <div>
+          <p className="text-xl font-bold text-sky">{w.tempC}°C</p>
+          <p className="text-xs text-muted-foreground">{w.condition}</p>
+        </div>
+      </div>
+      <div className="mt-2 grid grid-cols-2 gap-2 text-xs text-muted-foreground">
+        <span>💧 {w.humidity ?? "—"}%</span>
+        <span>💨 {w.windSpeed ?? "—"} m/s</span>
+      </div>
+    </div>
+  );
+}
+
 function escapeHtml(s: string) {
   return s.replace(
     /[&<>"']/g,
