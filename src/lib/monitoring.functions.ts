@@ -102,7 +102,8 @@ export const runMonitoringScan = createServerFn({ method: "POST" })
 
     const { data: projects } = await supabaseAdmin
       .from("projects")
-      .select("id, name, lat, lng, status, disaster_status, certificate_no");
+      .select("id, name, lat, lng, status, disaster_status, certificate_no")
+      .returns<any[]>();
 
     const newlyPaused: string[] = [];
     const recovered: string[] = [];
