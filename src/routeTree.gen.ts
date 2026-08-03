@@ -12,6 +12,7 @@ import { Route as rootRouteImport } from './routes/__root'
 import { Route as StandardsRouteImport } from './routes/standards'
 import { Route as RegistryRouteImport } from './routes/registry'
 import { Route as MarketplaceRouteImport } from './routes/marketplace'
+import { Route as MarketRouteImport } from './routes/market'
 import { Route as MapRouteImport } from './routes/map'
 import { Route as DonateRouteImport } from './routes/donate'
 import { Route as AuthRouteImport } from './routes/auth'
@@ -41,6 +42,11 @@ const RegistryRoute = RegistryRouteImport.update({
 const MarketplaceRoute = MarketplaceRouteImport.update({
   id: '/marketplace',
   path: '/marketplace',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const MarketRoute = MarketRouteImport.update({
+  id: '/market',
+  path: '/market',
   getParentRoute: () => rootRouteImport,
 } as any)
 const MapRoute = MapRouteImport.update({
@@ -127,6 +133,7 @@ export interface FileRoutesByFullPath {
   '/auth': typeof AuthRoute
   '/donate': typeof DonateRoute
   '/map': typeof MapRoute
+  '/market': typeof MarketRoute
   '/marketplace': typeof MarketplaceRouteWithChildren
   '/registry': typeof RegistryRoute
   '/standards': typeof StandardsRoute
@@ -146,6 +153,7 @@ export interface FileRoutesByTo {
   '/auth': typeof AuthRoute
   '/donate': typeof DonateRoute
   '/map': typeof MapRoute
+  '/market': typeof MarketRoute
   '/marketplace': typeof MarketplaceRouteWithChildren
   '/registry': typeof RegistryRoute
   '/standards': typeof StandardsRoute
@@ -167,6 +175,7 @@ export interface FileRoutesById {
   '/auth': typeof AuthRoute
   '/donate': typeof DonateRoute
   '/map': typeof MapRoute
+  '/market': typeof MarketRoute
   '/marketplace': typeof MarketplaceRouteWithChildren
   '/registry': typeof RegistryRoute
   '/standards': typeof StandardsRoute
@@ -188,6 +197,7 @@ export interface FileRouteTypes {
     | '/auth'
     | '/donate'
     | '/map'
+    | '/market'
     | '/marketplace'
     | '/registry'
     | '/standards'
@@ -207,6 +217,7 @@ export interface FileRouteTypes {
     | '/auth'
     | '/donate'
     | '/map'
+    | '/market'
     | '/marketplace'
     | '/registry'
     | '/standards'
@@ -227,6 +238,7 @@ export interface FileRouteTypes {
     | '/auth'
     | '/donate'
     | '/map'
+    | '/market'
     | '/marketplace'
     | '/registry'
     | '/standards'
@@ -248,6 +260,7 @@ export interface RootRouteChildren {
   AuthRoute: typeof AuthRoute
   DonateRoute: typeof DonateRoute
   MapRoute: typeof MapRoute
+  MarketRoute: typeof MarketRoute
   MarketplaceRoute: typeof MarketplaceRouteWithChildren
   RegistryRoute: typeof RegistryRoute
   StandardsRoute: typeof StandardsRoute
@@ -276,6 +289,13 @@ declare module '@tanstack/react-router' {
       path: '/marketplace'
       fullPath: '/marketplace'
       preLoaderRoute: typeof MarketplaceRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/market': {
+      id: '/market'
+      path: '/market'
+      fullPath: '/market'
+      preLoaderRoute: typeof MarketRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/map': {
@@ -440,6 +460,7 @@ const rootRouteChildren: RootRouteChildren = {
   AuthRoute: AuthRoute,
   DonateRoute: DonateRoute,
   MapRoute: MapRoute,
+  MarketRoute: MarketRoute,
   MarketplaceRoute: MarketplaceRouteWithChildren,
   RegistryRoute: RegistryRoute,
   StandardsRoute: StandardsRoute,
@@ -449,13 +470,3 @@ const rootRouteChildren: RootRouteChildren = {
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)
   ._addFileTypes<FileRouteTypes>()
-
-import type { getRouter } from './router.tsx'
-import type { startInstance } from './start.ts'
-declare module '@tanstack/react-start' {
-  interface Register {
-    ssr: true
-    router: Awaited<ReturnType<typeof getRouter>>
-    config: Awaited<ReturnType<typeof startInstance.getOptions>>
-  }
-}
