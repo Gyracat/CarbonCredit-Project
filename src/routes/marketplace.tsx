@@ -52,7 +52,7 @@ function MarketplacePage() {
           <div>
             <h1 className="text-3xl font-bold tracking-tight text-foreground">Carbon Credits Marketplace</h1>
             <p className="mt-1 text-muted-foreground">
-              {listings.length} verified projects · pay with card or Apple Pay · transactions on Lovable Cloud
+              {listings.length} verified projects
             </p>
           </div>
           <span className="rounded-full bg-emerald-100 px-3 py-1 text-xs font-semibold text-forest">

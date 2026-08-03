@@ -167,7 +167,9 @@ function MapPage() {
         attribution: b.attribution,
         maxZoom: b.maxZoom,
       }).addTo(map);
-      baseLayerRef.current.bringToBack();
+      if (typeof baseLayerRef.current.bringToBack === "function") {
+        baseLayerRef.current.bringToBack();
+      }
     })();
   }, [base, ready]);
 
@@ -207,8 +209,12 @@ function MapPage() {
           gradient: { 0.1: "#4ade80", 0.35: "#a3e635", 0.55: "#facc15", 0.75: "#f97316", 1.0: "#dc2626" },
         })
         .addTo(map);
-      heatLayerRef.current.bringToBack();
-      baseLayerRef.current?.bringToBack();
+      if (typeof heatLayerRef.current.bringToBack === "function") {
+        heatLayerRef.current.bringToBack();
+      }
+      if (typeof baseLayerRef.current?.bringToBack === "function") {
+        baseLayerRef.current.bringToBack();
+      }
     })();
   }, [ready, showHeat, projects.length]);
 
@@ -365,7 +371,7 @@ function MapPage() {
             <Satellite className="size-7 text-forest" /> Live GIS Map
           </h1>
           <p className="mt-1 text-muted-foreground">
-            Real project data plotted live · NASA EONET wildfire feed · OpenWeather layers · free basemaps, no API key.
+            Live carbon projects and active fire events.
           </p>
           <div className="mt-4 flex flex-wrap gap-3">
             <StatChip color="text-forest" label="Projects" value={projQ.isLoading ? "…" : projects.length.toLocaleString()} />
