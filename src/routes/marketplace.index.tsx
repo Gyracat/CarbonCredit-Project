@@ -11,7 +11,7 @@ const listingsQuery = queryOptions({
   queryFn: () => getMarketplaceListings(),
 });
 
-export const Route = createFileRoute("/marketplace")({
+export const Route = createFileRoute("/marketplace/")({
   head: () => ({
     meta: [
       { title: "Marketplace — CarbonMaps" },
