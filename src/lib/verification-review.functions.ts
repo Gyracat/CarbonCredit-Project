@@ -155,7 +155,7 @@ export const decideVerification = createServerFn({ method: "POST" })
       if (uErr) throw new Error(uErr.message);
       await supabase
         .from("projects")
-        .update({ status: "verified", certificate_no: cert })
+        .update({ status: "verified", certificate_no: cert } as any)
         .eq("id", v.project_id);
       return { status: "approved", certificate_no: cert };
     }
