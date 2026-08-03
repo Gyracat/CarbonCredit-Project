@@ -79,9 +79,9 @@ const RetirementCertNoRoute = RetirementCertNoRouteImport.update({
   getParentRoute: () => rootRouteImport,
 } as any)
 const MarketplaceProjectIdRoute = MarketplaceProjectIdRouteImport.update({
-  id: '/$projectId',
-  path: '/$projectId',
-  getParentRoute: () => MarketplaceRoute,
+  id: '/marketplace/$projectId',
+  path: '/marketplace/$projectId',
+  getParentRoute: () => rootRouteImport,
 } as any)
 const CertificateCertNoRoute = CertificateCertNoRouteImport.update({
   id: '/certificate/$certNo',
@@ -264,6 +264,7 @@ export interface RootRouteChildren {
   RegistryRoute: typeof RegistryRoute
   StandardsRoute: typeof StandardsRoute
   CertificateCertNoRoute: typeof CertificateCertNoRoute
+  MarketplaceProjectIdRoute: typeof MarketplaceProjectIdRoute
   RetirementCertNoRoute: typeof RetirementCertNoRoute
   MarketplaceIndexRoute: typeof MarketplaceIndexRoute
 }
@@ -342,10 +343,10 @@ declare module '@tanstack/react-router' {
     }
     '/marketplace/$projectId': {
       id: '/marketplace/$projectId'
-      path: '/$projectId'
+      path: '/marketplace/$projectId'
       fullPath: '/marketplace/$projectId'
       preLoaderRoute: typeof MarketplaceProjectIdRouteImport
-      parentRoute: typeof MarketplaceRoute
+      parentRoute: typeof rootRouteImport
     }
     '/certificate/$certNo': {
       id: '/certificate/$certNo'
@@ -452,19 +453,10 @@ const rootRouteChildren: RootRouteChildren = {
   RegistryRoute: RegistryRoute,
   StandardsRoute: StandardsRoute,
   CertificateCertNoRoute: CertificateCertNoRoute,
+  MarketplaceProjectIdRoute: MarketplaceProjectIdRoute,
   RetirementCertNoRoute: RetirementCertNoRoute,
   MarketplaceIndexRoute: MarketplaceIndexRoute,
 }
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)
   ._addFileTypes<FileRouteTypes>()
-
-import type { getRouter } from './router.tsx'
-import type { startInstance } from './start.ts'
-declare module '@tanstack/react-start' {
-  interface Register {
-    ssr: true
-    router: Awaited<ReturnType<typeof getRouter>>
-    config: Awaited<ReturnType<typeof startInstance.getOptions>>
-  }
-}
