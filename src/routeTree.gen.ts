@@ -11,13 +11,13 @@
 import { Route as rootRouteImport } from './routes/__root'
 import { Route as StandardsRouteImport } from './routes/standards'
 import { Route as RegistryRouteImport } from './routes/registry'
-import { Route as MarketplaceRouteImport } from './routes/marketplace'
 import { Route as MarketRouteImport } from './routes/market'
 import { Route as MapRouteImport } from './routes/map'
 import { Route as DonateRouteImport } from './routes/donate'
 import { Route as AuthRouteImport } from './routes/auth'
 import { Route as AuthenticatedRouteImport } from './routes/_authenticated'
 import { Route as IndexRouteImport } from './routes/index'
+import { Route as MarketplaceIndexRouteImport } from './routes/marketplace.index'
 import { Route as RetirementCertNoRouteImport } from './routes/retirement.$certNo'
 import { Route as MarketplaceProjectIdRouteImport } from './routes/marketplace.$projectId'
 import { Route as CertificateCertNoRouteImport } from './routes/certificate.$certNo'
@@ -37,11 +37,6 @@ const StandardsRoute = StandardsRouteImport.update({
 const RegistryRoute = RegistryRouteImport.update({
   id: '/registry',
   path: '/registry',
-  getParentRoute: () => rootRouteImport,
-} as any)
-const MarketplaceRoute = MarketplaceRouteImport.update({
-  id: '/marketplace',
-  path: '/marketplace',
   getParentRoute: () => rootRouteImport,
 } as any)
 const MarketRoute = MarketRouteImport.update({
@@ -71,6 +66,11 @@ const AuthenticatedRoute = AuthenticatedRouteImport.update({
 const IndexRoute = IndexRouteImport.update({
   id: '/',
   path: '/',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const MarketplaceIndexRoute = MarketplaceIndexRouteImport.update({
+  id: '/marketplace/',
+  path: '/marketplace/',
   getParentRoute: () => rootRouteImport,
 } as any)
 const RetirementCertNoRoute = RetirementCertNoRouteImport.update({
@@ -134,12 +134,12 @@ export interface FileRoutesByFullPath {
   '/donate': typeof DonateRoute
   '/map': typeof MapRoute
   '/market': typeof MarketRoute
-  '/marketplace': typeof MarketplaceRouteWithChildren
   '/registry': typeof RegistryRoute
   '/standards': typeof StandardsRoute
   '/certificate/$certNo': typeof CertificateCertNoRoute
   '/marketplace/$projectId': typeof MarketplaceProjectIdRoute
   '/retirement/$certNo': typeof RetirementCertNoRoute
+  '/marketplace/': typeof MarketplaceIndexRoute
   '/app/measure': typeof AuthenticatedAppMeasureRoute
   '/app/monitor': typeof AuthenticatedAppMonitorRoute
   '/app/portfolio': typeof AuthenticatedAppPortfolioRoute
@@ -154,12 +154,12 @@ export interface FileRoutesByTo {
   '/donate': typeof DonateRoute
   '/map': typeof MapRoute
   '/market': typeof MarketRoute
-  '/marketplace': typeof MarketplaceRouteWithChildren
   '/registry': typeof RegistryRoute
   '/standards': typeof StandardsRoute
   '/certificate/$certNo': typeof CertificateCertNoRoute
   '/marketplace/$projectId': typeof MarketplaceProjectIdRoute
   '/retirement/$certNo': typeof RetirementCertNoRoute
+  '/marketplace': typeof MarketplaceIndexRoute
   '/app/measure': typeof AuthenticatedAppMeasureRoute
   '/app/monitor': typeof AuthenticatedAppMonitorRoute
   '/app/portfolio': typeof AuthenticatedAppPortfolioRoute
@@ -176,12 +176,12 @@ export interface FileRoutesById {
   '/donate': typeof DonateRoute
   '/map': typeof MapRoute
   '/market': typeof MarketRoute
-  '/marketplace': typeof MarketplaceRouteWithChildren
   '/registry': typeof RegistryRoute
   '/standards': typeof StandardsRoute
   '/certificate/$certNo': typeof CertificateCertNoRoute
   '/marketplace/$projectId': typeof MarketplaceProjectIdRoute
   '/retirement/$certNo': typeof RetirementCertNoRoute
+  '/marketplace/': typeof MarketplaceIndexRoute
   '/_authenticated/app/measure': typeof AuthenticatedAppMeasureRoute
   '/_authenticated/app/monitor': typeof AuthenticatedAppMonitorRoute
   '/_authenticated/app/portfolio': typeof AuthenticatedAppPortfolioRoute
@@ -198,12 +198,12 @@ export interface FileRouteTypes {
     | '/donate'
     | '/map'
     | '/market'
-    | '/marketplace'
     | '/registry'
     | '/standards'
     | '/certificate/$certNo'
     | '/marketplace/$projectId'
     | '/retirement/$certNo'
+    | '/marketplace/'
     | '/app/measure'
     | '/app/monitor'
     | '/app/portfolio'
@@ -218,12 +218,12 @@ export interface FileRouteTypes {
     | '/donate'
     | '/map'
     | '/market'
-    | '/marketplace'
     | '/registry'
     | '/standards'
     | '/certificate/$certNo'
     | '/marketplace/$projectId'
     | '/retirement/$certNo'
+    | '/marketplace'
     | '/app/measure'
     | '/app/monitor'
     | '/app/portfolio'
@@ -239,12 +239,12 @@ export interface FileRouteTypes {
     | '/donate'
     | '/map'
     | '/market'
-    | '/marketplace'
     | '/registry'
     | '/standards'
     | '/certificate/$certNo'
     | '/marketplace/$projectId'
     | '/retirement/$certNo'
+    | '/marketplace/'
     | '/_authenticated/app/measure'
     | '/_authenticated/app/monitor'
     | '/_authenticated/app/portfolio'
@@ -261,11 +261,11 @@ export interface RootRouteChildren {
   DonateRoute: typeof DonateRoute
   MapRoute: typeof MapRoute
   MarketRoute: typeof MarketRoute
-  MarketplaceRoute: typeof MarketplaceRouteWithChildren
   RegistryRoute: typeof RegistryRoute
   StandardsRoute: typeof StandardsRoute
   CertificateCertNoRoute: typeof CertificateCertNoRoute
   RetirementCertNoRoute: typeof RetirementCertNoRoute
+  MarketplaceIndexRoute: typeof MarketplaceIndexRoute
 }
 
 declare module '@tanstack/react-router' {
@@ -282,13 +282,6 @@ declare module '@tanstack/react-router' {
       path: '/registry'
       fullPath: '/registry'
       preLoaderRoute: typeof RegistryRouteImport
-      parentRoute: typeof rootRouteImport
-    }
-    '/marketplace': {
-      id: '/marketplace'
-      path: '/marketplace'
-      fullPath: '/marketplace'
-      preLoaderRoute: typeof MarketplaceRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/market': {
@@ -331,6 +324,13 @@ declare module '@tanstack/react-router' {
       path: '/'
       fullPath: '/'
       preLoaderRoute: typeof IndexRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/marketplace/': {
+      id: '/marketplace/'
+      path: '/marketplace'
+      fullPath: '/marketplace/'
+      preLoaderRoute: typeof MarketplaceIndexRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/retirement/$certNo': {
@@ -442,18 +442,6 @@ const AuthenticatedRouteWithChildren = AuthenticatedRoute._addFileChildren(
   AuthenticatedRouteChildren,
 )
 
-interface MarketplaceRouteChildren {
-  MarketplaceProjectIdRoute: typeof MarketplaceProjectIdRoute
-}
-
-const MarketplaceRouteChildren: MarketplaceRouteChildren = {
-  MarketplaceProjectIdRoute: MarketplaceProjectIdRoute,
-}
-
-const MarketplaceRouteWithChildren = MarketplaceRoute._addFileChildren(
-  MarketplaceRouteChildren,
-)
-
 const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
   AuthenticatedRoute: AuthenticatedRouteWithChildren,
@@ -461,12 +449,22 @@ const rootRouteChildren: RootRouteChildren = {
   DonateRoute: DonateRoute,
   MapRoute: MapRoute,
   MarketRoute: MarketRoute,
-  MarketplaceRoute: MarketplaceRouteWithChildren,
   RegistryRoute: RegistryRoute,
   StandardsRoute: StandardsRoute,
   CertificateCertNoRoute: CertificateCertNoRoute,
   RetirementCertNoRoute: RetirementCertNoRoute,
+  MarketplaceIndexRoute: MarketplaceIndexRoute,
 }
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)
   ._addFileTypes<FileRouteTypes>()
+
+import type { getRouter } from './router.tsx'
+import type { startInstance } from './start.ts'
+declare module '@tanstack/react-start' {
+  interface Register {
+    ssr: true
+    router: Awaited<ReturnType<typeof getRouter>>
+    config: Awaited<ReturnType<typeof startInstance.getOptions>>
+  }
+}
