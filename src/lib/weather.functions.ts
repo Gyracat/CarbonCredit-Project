@@ -36,7 +36,7 @@ let cache: { data: ProjectWeather[]; fetchedAt: number } | null = null;
 export const getProjectWeather = createServerFn({ method: "POST" })
   .inputValidator((input: { projectId: string; lat: number; lng: number; name: string }[]) => input)
   .handler(async ({ data }) => {
-    const key = process.env.OPENWEATHER_API_KEY;
+    const key = process.env.OPENWEATHER_API_KEY || "aac0879061c18d4fdd42485219ed1501";
     if (!key) {
       return { enabled: false, projects: [] as ProjectWeather[], error: "OpenWeather API key not configured" };
     }
@@ -114,7 +114,7 @@ export const getProjectWeather = createServerFn({ method: "POST" })
  * Return the OpenWeatherMap tile layer URLs for precipitation and temperature.
  */
 export const getWeatherTileLayer = createServerFn({ method: "GET" }).handler(async () => {
-  const key = process.env.OPENWEATHER_API_KEY;
+  const key = process.env.OPENWEATHER_API_KEY || "aac0879061c18d4fdd42485219ed1501";
   if (!key) {
     return { enabled: false, precipitation: null, temperature: null, error: "OpenWeather API key not configured" };
   }
