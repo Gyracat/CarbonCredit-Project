@@ -20,10 +20,13 @@ import { Route as IndexRouteImport } from './routes/index'
 import { Route as RetirementCertNoRouteImport } from './routes/retirement.$certNo'
 import { Route as MarketplaceProjectIdRouteImport } from './routes/marketplace.$projectId'
 import { Route as CertificateCertNoRouteImport } from './routes/certificate.$certNo'
+import { Route as AuthenticatedAppVerifyRouteImport } from './routes/_authenticated.app.verify'
 import { Route as AuthenticatedAppVerificationsRouteImport } from './routes/_authenticated.app.verifications'
 import { Route as AuthenticatedAppRetirementsRouteImport } from './routes/_authenticated.app.retirements'
 import { Route as AuthenticatedAppPortfolioRouteImport } from './routes/_authenticated.app.portfolio'
+import { Route as AuthenticatedAppMonitorRouteImport } from './routes/_authenticated.app.monitor'
 import { Route as AuthenticatedAppMeasureRouteImport } from './routes/_authenticated.app.measure'
+import { Route as AuthenticatedAppVerifyIdRouteImport } from './routes/_authenticated.app.verify.$id'
 
 const StandardsRoute = StandardsRouteImport.update({
   id: '/standards',
@@ -79,6 +82,11 @@ const CertificateCertNoRoute = CertificateCertNoRouteImport.update({
   path: '/certificate/$certNo',
   getParentRoute: () => rootRouteImport,
 } as any)
+const AuthenticatedAppVerifyRoute = AuthenticatedAppVerifyRouteImport.update({
+  id: '/app/verify',
+  path: '/app/verify',
+  getParentRoute: () => AuthenticatedRoute,
+} as any)
 const AuthenticatedAppVerificationsRoute =
   AuthenticatedAppVerificationsRouteImport.update({
     id: '/app/verifications',
@@ -97,11 +105,22 @@ const AuthenticatedAppPortfolioRoute =
     path: '/app/portfolio',
     getParentRoute: () => AuthenticatedRoute,
   } as any)
+const AuthenticatedAppMonitorRoute = AuthenticatedAppMonitorRouteImport.update({
+  id: '/app/monitor',
+  path: '/app/monitor',
+  getParentRoute: () => AuthenticatedRoute,
+} as any)
 const AuthenticatedAppMeasureRoute = AuthenticatedAppMeasureRouteImport.update({
   id: '/app/measure',
   path: '/app/measure',
   getParentRoute: () => AuthenticatedRoute,
 } as any)
+const AuthenticatedAppVerifyIdRoute =
+  AuthenticatedAppVerifyIdRouteImport.update({
+    id: '/$id',
+    path: '/$id',
+    getParentRoute: () => AuthenticatedAppVerifyRoute,
+  } as any)
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
@@ -115,9 +134,12 @@ export interface FileRoutesByFullPath {
   '/marketplace/$projectId': typeof MarketplaceProjectIdRoute
   '/retirement/$certNo': typeof RetirementCertNoRoute
   '/app/measure': typeof AuthenticatedAppMeasureRoute
+  '/app/monitor': typeof AuthenticatedAppMonitorRoute
   '/app/portfolio': typeof AuthenticatedAppPortfolioRoute
   '/app/retirements': typeof AuthenticatedAppRetirementsRoute
   '/app/verifications': typeof AuthenticatedAppVerificationsRoute
+  '/app/verify': typeof AuthenticatedAppVerifyRouteWithChildren
+  '/app/verify/$id': typeof AuthenticatedAppVerifyIdRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
@@ -131,9 +153,12 @@ export interface FileRoutesByTo {
   '/marketplace/$projectId': typeof MarketplaceProjectIdRoute
   '/retirement/$certNo': typeof RetirementCertNoRoute
   '/app/measure': typeof AuthenticatedAppMeasureRoute
+  '/app/monitor': typeof AuthenticatedAppMonitorRoute
   '/app/portfolio': typeof AuthenticatedAppPortfolioRoute
   '/app/retirements': typeof AuthenticatedAppRetirementsRoute
   '/app/verifications': typeof AuthenticatedAppVerificationsRoute
+  '/app/verify': typeof AuthenticatedAppVerifyRouteWithChildren
+  '/app/verify/$id': typeof AuthenticatedAppVerifyIdRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
@@ -149,9 +174,12 @@ export interface FileRoutesById {
   '/marketplace/$projectId': typeof MarketplaceProjectIdRoute
   '/retirement/$certNo': typeof RetirementCertNoRoute
   '/_authenticated/app/measure': typeof AuthenticatedAppMeasureRoute
+  '/_authenticated/app/monitor': typeof AuthenticatedAppMonitorRoute
   '/_authenticated/app/portfolio': typeof AuthenticatedAppPortfolioRoute
   '/_authenticated/app/retirements': typeof AuthenticatedAppRetirementsRoute
   '/_authenticated/app/verifications': typeof AuthenticatedAppVerificationsRoute
+  '/_authenticated/app/verify': typeof AuthenticatedAppVerifyRouteWithChildren
+  '/_authenticated/app/verify/$id': typeof AuthenticatedAppVerifyIdRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
@@ -167,9 +195,12 @@ export interface FileRouteTypes {
     | '/marketplace/$projectId'
     | '/retirement/$certNo'
     | '/app/measure'
+    | '/app/monitor'
     | '/app/portfolio'
     | '/app/retirements'
     | '/app/verifications'
+    | '/app/verify'
+    | '/app/verify/$id'
   fileRoutesByTo: FileRoutesByTo
   to:
     | '/'
@@ -183,9 +214,12 @@ export interface FileRouteTypes {
     | '/marketplace/$projectId'
     | '/retirement/$certNo'
     | '/app/measure'
+    | '/app/monitor'
     | '/app/portfolio'
     | '/app/retirements'
     | '/app/verifications'
+    | '/app/verify'
+    | '/app/verify/$id'
   id:
     | '__root__'
     | '/'
@@ -200,9 +234,12 @@ export interface FileRouteTypes {
     | '/marketplace/$projectId'
     | '/retirement/$certNo'
     | '/_authenticated/app/measure'
+    | '/_authenticated/app/monitor'
     | '/_authenticated/app/portfolio'
     | '/_authenticated/app/retirements'
     | '/_authenticated/app/verifications'
+    | '/_authenticated/app/verify'
+    | '/_authenticated/app/verify/$id'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
@@ -297,6 +334,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof CertificateCertNoRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/_authenticated/app/verify': {
+      id: '/_authenticated/app/verify'
+      path: '/app/verify'
+      fullPath: '/app/verify'
+      preLoaderRoute: typeof AuthenticatedAppVerifyRouteImport
+      parentRoute: typeof AuthenticatedRoute
+    }
     '/_authenticated/app/verifications': {
       id: '/_authenticated/app/verifications'
       path: '/app/verifications'
@@ -318,6 +362,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthenticatedAppPortfolioRouteImport
       parentRoute: typeof AuthenticatedRoute
     }
+    '/_authenticated/app/monitor': {
+      id: '/_authenticated/app/monitor'
+      path: '/app/monitor'
+      fullPath: '/app/monitor'
+      preLoaderRoute: typeof AuthenticatedAppMonitorRouteImport
+      parentRoute: typeof AuthenticatedRoute
+    }
     '/_authenticated/app/measure': {
       id: '/_authenticated/app/measure'
       path: '/app/measure'
@@ -325,21 +376,46 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthenticatedAppMeasureRouteImport
       parentRoute: typeof AuthenticatedRoute
     }
+    '/_authenticated/app/verify/$id': {
+      id: '/_authenticated/app/verify/$id'
+      path: '/$id'
+      fullPath: '/app/verify/$id'
+      preLoaderRoute: typeof AuthenticatedAppVerifyIdRouteImport
+      parentRoute: typeof AuthenticatedAppVerifyRoute
+    }
   }
 }
 
+interface AuthenticatedAppVerifyRouteChildren {
+  AuthenticatedAppVerifyIdRoute: typeof AuthenticatedAppVerifyIdRoute
+}
+
+const AuthenticatedAppVerifyRouteChildren: AuthenticatedAppVerifyRouteChildren =
+  {
+    AuthenticatedAppVerifyIdRoute: AuthenticatedAppVerifyIdRoute,
+  }
+
+const AuthenticatedAppVerifyRouteWithChildren =
+  AuthenticatedAppVerifyRoute._addFileChildren(
+    AuthenticatedAppVerifyRouteChildren,
+  )
+
 interface AuthenticatedRouteChildren {
   AuthenticatedAppMeasureRoute: typeof AuthenticatedAppMeasureRoute
+  AuthenticatedAppMonitorRoute: typeof AuthenticatedAppMonitorRoute
   AuthenticatedAppPortfolioRoute: typeof AuthenticatedAppPortfolioRoute
   AuthenticatedAppRetirementsRoute: typeof AuthenticatedAppRetirementsRoute
   AuthenticatedAppVerificationsRoute: typeof AuthenticatedAppVerificationsRoute
+  AuthenticatedAppVerifyRoute: typeof AuthenticatedAppVerifyRouteWithChildren
 }
 
 const AuthenticatedRouteChildren: AuthenticatedRouteChildren = {
   AuthenticatedAppMeasureRoute: AuthenticatedAppMeasureRoute,
+  AuthenticatedAppMonitorRoute: AuthenticatedAppMonitorRoute,
   AuthenticatedAppPortfolioRoute: AuthenticatedAppPortfolioRoute,
   AuthenticatedAppRetirementsRoute: AuthenticatedAppRetirementsRoute,
   AuthenticatedAppVerificationsRoute: AuthenticatedAppVerificationsRoute,
+  AuthenticatedAppVerifyRoute: AuthenticatedAppVerifyRouteWithChildren,
 }
 
 const AuthenticatedRouteWithChildren = AuthenticatedRoute._addFileChildren(

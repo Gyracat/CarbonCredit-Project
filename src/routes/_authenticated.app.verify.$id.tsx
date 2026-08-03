@@ -85,7 +85,7 @@ function ReviewPage() {
       }).addTo(map);
       try {
         const color = ECO_COLOR[project.ecosystem] ?? "#16a34a";
-        const layer = L.geoJSON(project.geojson, {
+        const layer = L.geoJSON(project.geojson as any, {
           style: { color, weight: 2, fillColor: color, fillOpacity: 0.25 },
         }).addTo(map);
         map.fitBounds(layer.getBounds().pad(0.3));

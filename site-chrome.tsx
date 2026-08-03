@@ -165,7 +165,7 @@ export function SiteFooter() {
   return (
     <footer className="border-t border-border bg-white py-8">
       <div className="mx-auto max-w-7xl px-6 text-center text-sm text-muted-foreground">
-        © 2026 CarbonMaps Protocol. Built for the hackathon · Real-time data from Lovable Cloud + NASA EONET + OpenWeather.
+        © 2026 CarbonMaps Protocol.
       </div>
     </footer>
   );

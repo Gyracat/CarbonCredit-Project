@@ -349,11 +349,7 @@ function MeasurePage() {
 
             <p className="mt-3 flex items-start gap-2 text-xs text-muted-foreground">
               <Info className="mt-0.5 size-3.5 shrink-0" />
-              Area is computed with the WGS84 geodesic (spherical-excess) formula. Location lookup by{" "}
-              <a className="underline" href="https://nominatim.org/" target="_blank" rel="noreferrer">
-                Nominatim / OpenStreetMap
-              </a>{" "}
-              — free, no API key.
+              Area is computed with the WGS84 geodesic (spherical-excess) formula.
             </p>
           </div>
 
