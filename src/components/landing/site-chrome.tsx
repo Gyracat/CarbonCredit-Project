@@ -8,6 +8,7 @@ import { toast } from "sonner";
 const navLinks = [
   { to: "/", label: "Home" },
   { to: "/marketplace", label: "Marketplace" },
+  { to: "/market", label: "Market" },
   { to: "/map", label: "Map" },
   { to: "/standards", label: "Standards" },
   { to: "/registry", label: "Registry" },
@@ -163,7 +164,7 @@ export function SiteFooter() {
   return (
     <footer className="border-t border-border bg-white py-8">
       <div className="mx-auto max-w-7xl px-6 text-center text-sm text-muted-foreground">
-        © 2026 CarbonMaps Protocol.
+        © 2026 CarbonMaps Protocol. Built for the hackathon · Real-time data from Lovable Cloud + NASA EONET + OpenWeather.
       </div>
     </footer>
   );
