@@ -420,12 +420,12 @@ function Ecosystems() {
 
 type Project = {
   name: string; emoji: string; band: string; area: string; cct?: string;
-  price: string; status: "verified" | "paused"; statusText?: string;
+  price: string; status: "verified" | "paused"; statusText?: string; pausedReason?: string;
 };
 
 const featured: Project[] = [
   { name: "Borneo Carbon Preservation", emoji: "🌲", band: "bg-emerald-800", area: "45,000 Ha", cct: "150,000 CCT", price: "$4,500 USD", status: "verified" },
-  { name: "Sumatra Re-forestation",     emoji: "🪵", band: "bg-amber-800",   area: "12,000 Ha", price: "$1,200 USD", status: "paused", statusText: "Anomaly Detected" },
+  { name: "Sumatra Re-forestation",     emoji: "🪵", band: "bg-amber-800",   area: "12,000 Ha", price: "$1,200 USD", status: "paused", statusText: "Wildfire within 50 km", pausedReason: "Auto-paused by monitoring: a NASA-detected wildfire is active within 50 km. Trading resumes automatically once the next scan finds the area clear." },
   { name: "Amazon Mangrove Restoration", emoji: "🌿", band: "bg-teal-800",    area: "25,000 Ha", cct: "95,000 CCT",  price: "$3,100 USD", status: "verified" },
 ];
 
@@ -470,10 +470,15 @@ function ProjectCard({ project: p }: { project: Project }) {
           <p className={`text-sm ${paused ? "text-muted-foreground" : "text-muted-foreground"}`}>Area: {p.area}</p>
         </div>
         {paused ? (
-          <div className="flex items-center justify-between rounded-xl bg-amber-50 p-3 text-sm font-medium text-amber-700">
-            <span>Integrity Check:</span>
-            <span>{p.statusText}</span>
-          </div>
+          <>
+            <div className="flex items-center justify-between rounded-xl bg-amber-50 p-3 text-sm font-medium text-amber-700">
+              <span>Integrity Check:</span>
+              <span>{p.statusText}</span>
+            </div>
+            {p.pausedReason && (
+              <p className="text-xs leading-relaxed text-muted-foreground">{p.pausedReason}</p>
+            )}
+          </>
         ) : (
           <div className="flex items-center justify-between rounded-xl bg-naturebag p-3 text-sm">
             <span className="text-muted-foreground">Carbon Volume:</span>

@@ -46,14 +46,49 @@ export const Route = createFileRoute("/_authenticated/app/measure")({
   component: MeasurePage,
 });
 
-// A small demo parcel in Borneo so judges can see results in one click.
-const DEMO_POLYGON: LatLng[] = [
-  { lat: 0.62, lng: 114.02 },
-  { lat: 0.68, lng: 114.14 },
-  { lat: 0.58, lng: 114.22 },
-  { lat: 0.5, lng: 114.13 },
-  { lat: 0.53, lng: 114.03 },
-];
+// One demo parcel per ecosystem so judges can see results for each in one click.
+const DEMO_PARCELS: Record<Ecosystem, { center: LatLng; polygon: LatLng[] }> = {
+  forest: {
+    center: { lat: 0.58, lng: 114.12 },
+    polygon: [
+      { lat: 0.62, lng: 114.02 },
+      { lat: 0.68, lng: 114.14 },
+      { lat: 0.58, lng: 114.22 },
+      { lat: 0.5, lng: 114.13 },
+      { lat: 0.53, lng: 114.03 },
+    ],
+  },
+  mangrove: {
+    center: { lat: 21.9, lng: 89.2 }, // Sundarbans
+    polygon: [
+      { lat: 21.94, lng: 89.14 },
+      { lat: 21.96, lng: 89.26 },
+      { lat: 21.88, lng: 89.28 },
+      { lat: 21.85, lng: 89.18 },
+      { lat: 21.88, lng: 89.13 },
+    ],
+  },
+  peatland: {
+    center: { lat: -2.2, lng: 113.9 }, // Central Kalimantan peat
+    polygon: [
+      { lat: -2.15, lng: 113.84 },
+      { lat: -2.13, lng: 113.96 },
+      { lat: -2.24, lng: 113.98 },
+      { lat: -2.27, lng: 113.88 },
+      { lat: -2.22, lng: 113.83 },
+    ],
+  },
+  seaweed: {
+    center: { lat: -5.1, lng: 119.45 }, // Sulawesi coastal waters
+    polygon: [
+      { lat: -5.06, lng: 119.4 },
+      { lat: -5.05, lng: 119.5 },
+      { lat: -5.14, lng: 119.52 },
+      { lat: -5.16, lng: 119.43 },
+      { lat: -5.11, lng: 119.39 },
+    ],
+  },
+};
 
 function MeasurePage() {
   const geocode = useServerFn(reverseGeocode);
@@ -196,10 +231,11 @@ function MeasurePage() {
   }
   function loadDemo() {
     reset();
-    setPoints(DEMO_POLYGON);
+    const parcel = DEMO_PARCELS[ecosystem];
+    setPoints(parcel.polygon);
     setFinished(true);
-    setEcosystem("forest");
-    if (mapInstance.current) mapInstance.current.flyTo([0.58, 114.12], 10, { duration: 1 });
+    if (mapInstance.current)
+      mapInstance.current.flyTo([parcel.center.lat, parcel.center.lng], 10, { duration: 1 });
   }
 
   async function save() {
@@ -298,7 +334,7 @@ function MeasurePage() {
                 onClick={loadDemo}
                 className="ml-auto inline-flex items-center gap-2 rounded-full border border-dashed border-forest/40 bg-white px-4 py-2 text-sm font-medium text-forest transition hover:bg-emerald-50"
               >
-                <Wand2 className="size-4" /> Load demo parcel
+                <Wand2 className="size-4" /> Load {eco.label} demo
               </button>
             </div>
 

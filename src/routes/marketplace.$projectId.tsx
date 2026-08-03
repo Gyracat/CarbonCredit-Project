@@ -5,6 +5,7 @@ import { useState } from "react";
 import { getProjectDetail } from "@/lib/marketplace.functions";
 import { buyCredits } from "@/lib/purchases.functions";
 import { SiteNav, SiteFooter } from "@/components/landing/site-chrome";
+import { BiodiversityCard } from "@/components/ui/biodiversity-card";
 import { useAuth } from "@/lib/use-auth";
 import { toast } from "sonner";
 import { ArrowLeft, CheckCircle2, MapPin, CreditCard, Apple, Lock, ExternalLink } from "lucide-react";
@@ -126,6 +127,9 @@ function ProjectDetailPage() {
               <MapPin className="size-3.5" /> {[project.region, project.country].filter(Boolean).join(", ") || "Location pending"}
             </p>
             <p className="mt-4 text-muted-foreground">{project.description}</p>
+            <div className="mt-5">
+              <BiodiversityCard projectId={params.projectId} />
+            </div>
 
             <div className="mt-6 grid grid-cols-2 gap-3 sm:grid-cols-4">
               <Stat label="Area" value={`${Number(project.area_ha).toLocaleString()} Ha`} />

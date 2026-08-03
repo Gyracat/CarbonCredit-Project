@@ -423,12 +423,16 @@ function MapPage() {
             <Toggle on={showFires} onClick={() => setShowFires((v) => !v)} tone="alert">
               <Flame className="size-4" /> Fire heat · {fires.length}
             </Toggle>
-            <Toggle on={showPrecip} onClick={() => setShowPrecip((v) => !v)} tone="sky">
-              <CloudRain className="size-4" /> Rain
-            </Toggle>
-            <Toggle on={showTemp} onClick={() => setShowTemp((v) => !v)} tone="sky">
-              <Thermometer className="size-4" /> Temp
-            </Toggle>
+            {weatherTileQ.data?.enabled && (
+              <>
+                <Toggle on={showPrecip} onClick={() => setShowPrecip((v) => !v)} tone="sky">
+                  <CloudRain className="size-4" /> Rain
+                </Toggle>
+                <Toggle on={showTemp} onClick={() => setShowTemp((v) => !v)} tone="sky">
+                  <Thermometer className="size-4" /> Temp
+                </Toggle>
+              </>
+            )}
           </div>
         </div>
 
