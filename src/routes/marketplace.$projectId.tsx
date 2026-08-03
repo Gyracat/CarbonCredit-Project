@@ -1,11 +1,11 @@
-import { createFileRoute, Link, useNavigate, notFound } from "@tanstack/react-router";
+import { createFileRoute, Link, notFound } from "@tanstack/react-router";
+import { supabase } from "@/integrations/supabase/client";
 import { queryOptions, useSuspenseQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
 import { useState } from "react";
 import { getProjectDetail } from "@/lib/marketplace.functions";
 import { buyCredits } from "@/lib/purchases.functions";
 import { SiteNav, SiteFooter } from "@/components/landing/site-chrome";
-import { BiodiversityCard } from "@/components/ui/biodiversity-card";
 import { useAuth } from "@/lib/use-auth";
 import { toast } from "sonner";
 import { ArrowLeft, CheckCircle2, MapPin, CreditCard, Apple, Lock, ExternalLink } from "lucide-react";
@@ -52,7 +52,6 @@ function ProjectDetailPage() {
   const params = Route.useParams();
   const { data } = useSuspenseQuery(projectDetailQuery(params.projectId));
   const { user } = useAuth();
-  const navigate = useNavigate();
   const queryClient = useQueryClient();
   const buyFn = useServerFn(buyCredits);
   const [volume, setVolume] = useState(100);
@@ -86,13 +85,17 @@ function ProjectDetailPage() {
     onError: (err) => toast.error(err instanceof Error ? err.message : "Payment failed"),
   });
 
-  function handleBuy() {
-    if (!user) {
-      toast.message("Sign in to buy", { description: "You need an account to purchase credits." });
-      navigate({ to: "/auth" });
-      return;
-    }
+  async function handleBuy() {
     if (!credit) return;
+    // No login required — silently start a guest (anonymous) session so the
+    // purchase can be recorded against a real user id, with zero friction.
+    if (!user) {
+      const { error } = await supabase.auth.signInAnonymously();
+      if (error) {
+        toast.error("Could not start guest checkout. Enable Anonymous sign-ins in Supabase.");
+        return;
+      }
+    }
     // Synthesize a payment reference; backend column is reused as payment_ref.
     const ref =
       method === "apple"
@@ -127,9 +130,6 @@ function ProjectDetailPage() {
               <MapPin className="size-3.5" /> {[project.region, project.country].filter(Boolean).join(", ") || "Location pending"}
             </p>
             <p className="mt-4 text-muted-foreground">{project.description}</p>
-            <div className="mt-5">
-              <BiodiversityCard projectId={params.projectId} />
-            </div>
 
             <div className="mt-6 grid grid-cols-2 gap-3 sm:grid-cols-4">
               <Stat label="Area" value={`${Number(project.area_ha).toLocaleString()} Ha`} />
@@ -235,13 +235,11 @@ function ProjectDetailPage() {
                     >
                       {mutation.isPending
                         ? "Processing…"
-                        : !user
-                          ? "Sign in to pay"
-                          : method === "apple"
-                            ? <><Apple className="size-4" /> Pay ${totalUsd} with Apple Pay</>
-                            : method === "google"
-                              ? <><GoogleG /> Pay ${totalUsd} with Google Pay</>
-                              : <><CreditCard className="size-4" /> Pay ${totalUsd}</>}
+                        : method === "apple"
+                          ? <><Apple className="size-4" /> Pay ${totalUsd} with Apple Pay</>
+                          : method === "google"
+                            ? <><GoogleG /> Pay ${totalUsd} with Google Pay</>
+                            : <><CreditCard className="size-4" /> Pay ${totalUsd}</>}
                     </button>
                   )}
                   <p className="mt-3 flex items-center justify-center gap-1.5 text-center text-[11px] text-muted-foreground">
