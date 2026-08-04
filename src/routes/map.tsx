@@ -5,8 +5,11 @@ import { useServerFn } from "@tanstack/react-start";
 import { getActiveFires } from "@/lib/fire-alerts.functions";
 import { getProjectGeoPoints } from "@/lib/marketplace.functions";
 import { getProjectWeather, getWeatherTileLayer } from "@/lib/weather.functions";
+import { getLiveMarketListings, type LiveListing } from "@/lib/live-market.functions";
+import { centroidFor, jitter } from "@/lib/country-centroids";
+import { CarbonmarkCheckout, type CarbonmarkTarget } from "@/components/carbonmark-checkout";
 import { SiteNav, SiteFooter } from "@/components/landing/site-chrome";
-import { Flame, Leaf, Satellite, MapPin, Layers, Map as MapIcon, Globe2, CloudRain, Thermometer } from "lucide-react";
+import { Flame, Leaf, Satellite, MapPin, Layers, Map as MapIcon, Globe2, CloudRain, Thermometer, Radio } from "lucide-react";
 
 export const Route = createFileRoute("/map")({
   ssr: false,
@@ -81,6 +84,24 @@ function MapPage() {
     staleTime: 10 * 60 * 1000,
   });
 
+  // Real Carbonmark projects (fails soft to []).
+  const liveFetcher = useServerFn(getLiveMarketListings);
+  const liveQ = useQuery<LiveListing[]>({
+    queryKey: ["carbonmark-live-map"],
+    queryFn: () => liveFetcher({ data: { category: "Forestry" } }),
+    staleTime: 30 * 60 * 1000,
+  });
+  const livePins = useMemo(() => {
+    return (liveQ.data ?? [])
+      .map((l) => {
+        const c = centroidFor(l.country);
+        if (!c) return null;
+        const [dy, dx] = jitter(l.key);
+        return { ...l, lat: c[0] + dy, lng: c[1] + dx };
+      })
+      .filter(Boolean) as (LiveListing & { lat: number; lng: number })[];
+  }, [liveQ.data]);
+
   const fires = (fireQ.data?.events ?? []).filter((e) => e.lat !== null && e.lng !== null);
   const projects = projQ.data ?? [];
 
@@ -105,6 +126,8 @@ function MapPage() {
   const [showProjects, setShowProjects] = useState(true);
   const [showPrecip, setShowPrecip] = useState(false);
   const [showTemp, setShowTemp] = useState(false);
+  const [showLive, setShowLive] = useState(false);
+  const [cmTarget, setCmTarget] = useState<CarbonmarkTarget | null>(null);
   const [focusId, setFocusId] = useState<string>("");
 
   const totalCarbon = useMemo(
@@ -119,6 +142,7 @@ function MapPage() {
   const fireLayerRef = useRef<any>(null);
   const fireMarkersRef = useRef<any[]>([]);
   const projLayerRef = useRef<any>(null);
+  const liveLayerRef = useRef<any>(null);
   const precipLayerRef = useRef<any>(null);
   const tempLayerRef = useRef<any>(null);
   const fittedRef = useRef(false);
@@ -323,6 +347,57 @@ function MapPage() {
   }, [ready, showProjects, projects.length]);
 
   // ---- weather overlay layers (precipitation / temperature) ----
+  // ---- Carbonmark live pins (country centroid + jitter) ----
+  useEffect(() => {
+    if (!ready || !mapInstance.current) return;
+    (async () => {
+      const L = (await import("leaflet")).default;
+      const map = mapInstance.current;
+      if (liveLayerRef.current) {
+        map.removeLayer(liveLayerRef.current);
+        liveLayerRef.current = null;
+      }
+      if (!showLive || livePins.length === 0) return;
+      const group = L.layerGroup();
+      for (const p of livePins) {
+        const icon = L.divIcon({
+          className: "",
+          html: `<div style="width:26px;height:34px;filter:drop-shadow(0 3px 4px rgba(0,0,0,.35))">
+            <svg viewBox="0 0 24 32" width="26" height="34" xmlns="http://www.w3.org/2000/svg">
+              <path d="M12 0C5.4 0 0 5.3 0 11.9 0 20.6 12 32 12 32s12-11.4 12-20.1C24 5.3 18.6 0 12 0z" fill="#7c3aed" stroke="#ffffff" stroke-width="2"/>
+              <circle cx="12" cy="11.5" r="5" fill="#ffffff"/>
+            </svg>
+          </div>`,
+          iconSize: [26, 34],
+          iconAnchor: [13, 34],
+          popupAnchor: [0, -30],
+        });
+        const priceLine =
+          p.priceUsd != null ? `$${p.priceUsd.toFixed(2)} / tCO₂e` : "Live pricing at checkout";
+        const btnId = `cm-buy-${p.key.replace(/[^a-zA-Z0-9-]/g, "")}`;
+        const marker = L.marker([p.lat, p.lng], { icon, title: p.name }).bindPopup(
+          `<div style="font-family:system-ui;min-width:210px">
+             <div style="display:inline-block;padding:1px 8px;border-radius:999px;background:#ede9fe;color:#6d28d9;font-size:11px;font-weight:700">Carbonmark · live</div>
+             <div style="font-weight:700;color:#111827;margin-top:6px">${escapeHtml(p.name)}</div>
+             <div style="color:#6b7280;font-size:12px;margin-top:2px">${escapeHtml([p.category, p.country].filter(Boolean).join(" · "))}</div>
+             <div style="margin-top:6px;font-size:13px;color:#111827"><b>${escapeHtml(priceLine)}</b></div>
+             <button id="${btnId}" style="margin-top:10px;width:100%;padding:8px 12px;border:0;border-radius:10px;background:#166534;color:#fff;font-weight:600;font-size:13px;cursor:pointer">Buy / Retire</button>
+           </div>`,
+        );
+        marker.on("popupopen", () => {
+          const el = document.getElementById(btnId);
+          if (el)
+            el.onclick = () =>
+              setCmTarget({ key: p.key, name: p.name, country: p.country, category: p.category });
+        });
+        group.addLayer(marker);
+      }
+      group.addTo(map);
+      liveLayerRef.current = group;
+    })();
+  }, [ready, showLive, livePins]);
+
+  // ---- weather overlay layers (precipitation / temperature) ----
   useEffect(() => {
     if (!ready || !mapInstance.current || !weatherTileQ.data?.enabled) return;
     (async () => {
@@ -429,6 +504,11 @@ function MapPage() {
             <Toggle on={showFires} onClick={() => setShowFires((v) => !v)} tone="alert">
               <Flame className="size-4" /> Fire heat · {fires.length}
             </Toggle>
+            {livePins.length > 0 && (
+              <Toggle on={showLive} onClick={() => setShowLive((v) => !v)} tone="sky">
+                <Radio className="size-4" /> Carbonmark (live) · {livePins.length}
+              </Toggle>
+            )}
             {weatherTileQ.data?.enabled && (
               <>
                 <Toggle on={showPrecip} onClick={() => setShowPrecip((v) => !v)} tone="sky">
@@ -471,6 +551,11 @@ function MapPage() {
               <span className="flex items-center gap-1.5 text-xs text-foreground">
                 <span className="inline-block size-3 rounded-full ring-2 ring-red-500" style={{ background: "#e5e7eb" }} /> Paused (disaster)
               </span>
+              {showLive && (
+                <span className="mt-1 flex items-center gap-1.5 text-xs text-foreground">
+                  <span className="inline-block size-3 rounded-full" style={{ background: "#7c3aed" }} /> Carbonmark (live)
+                </span>
+              )}
               <p className="mt-1 text-[11px] text-muted-foreground">Pin size = carbon volume</p>
             </div>
           </div>
@@ -478,6 +563,8 @@ function MapPage() {
           {/* weather card for focused project */}
           <ProjectWeatherCard focusId={focusId} projects={projects} weather={weatherProjectQ.data} />
         </div>
+
+        {cmTarget && <CarbonmarkCheckout target={cmTarget} onClose={() => setCmTarget(null)} />}
 
         <div className="mt-4 flex flex-wrap items-center gap-4 text-xs text-muted-foreground">
           <LegendBar label="Carbon" colors={["#4ade80", "#a3e635", "#facc15", "#f97316", "#dc2626"]} />
