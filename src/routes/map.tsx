@@ -347,6 +347,57 @@ function MapPage() {
   }, [ready, showProjects, projects.length]);
 
   // ---- weather overlay layers (precipitation / temperature) ----
+  // ---- Carbonmark live pins (country centroid + jitter) ----
+  useEffect(() => {
+    if (!ready || !mapInstance.current) return;
+    (async () => {
+      const L = (await import("leaflet")).default;
+      const map = mapInstance.current;
+      if (liveLayerRef.current) {
+        map.removeLayer(liveLayerRef.current);
+        liveLayerRef.current = null;
+      }
+      if (!showLive || livePins.length === 0) return;
+      const group = L.layerGroup();
+      for (const p of livePins) {
+        const icon = L.divIcon({
+          className: "",
+          html: `<div style="width:26px;height:34px;filter:drop-shadow(0 3px 4px rgba(0,0,0,.35))">
+            <svg viewBox="0 0 24 32" width="26" height="34" xmlns="http://www.w3.org/2000/svg">
+              <path d="M12 0C5.4 0 0 5.3 0 11.9 0 20.6 12 32 12 32s12-11.4 12-20.1C24 5.3 18.6 0 12 0z" fill="#7c3aed" stroke="#ffffff" stroke-width="2"/>
+              <circle cx="12" cy="11.5" r="5" fill="#ffffff"/>
+            </svg>
+          </div>`,
+          iconSize: [26, 34],
+          iconAnchor: [13, 34],
+          popupAnchor: [0, -30],
+        });
+        const priceLine =
+          p.priceUsd != null ? `$${p.priceUsd.toFixed(2)} / tCO₂e` : "Live pricing at checkout";
+        const btnId = `cm-buy-${p.key.replace(/[^a-zA-Z0-9-]/g, "")}`;
+        const marker = L.marker([p.lat, p.lng], { icon, title: p.name }).bindPopup(
+          `<div style="font-family:system-ui;min-width:210px">
+             <div style="display:inline-block;padding:1px 8px;border-radius:999px;background:#ede9fe;color:#6d28d9;font-size:11px;font-weight:700">Carbonmark · live</div>
+             <div style="font-weight:700;color:#111827;margin-top:6px">${escapeHtml(p.name)}</div>
+             <div style="color:#6b7280;font-size:12px;margin-top:2px">${escapeHtml([p.category, p.country].filter(Boolean).join(" · "))}</div>
+             <div style="margin-top:6px;font-size:13px;color:#111827"><b>${escapeHtml(priceLine)}</b></div>
+             <button id="${btnId}" style="margin-top:10px;width:100%;padding:8px 12px;border:0;border-radius:10px;background:#166534;color:#fff;font-weight:600;font-size:13px;cursor:pointer">Buy / Retire</button>
+           </div>`,
+        );
+        marker.on("popupopen", () => {
+          const el = document.getElementById(btnId);
+          if (el)
+            el.onclick = () =>
+              setCmTarget({ key: p.key, name: p.name, country: p.country, category: p.category });
+        });
+        group.addLayer(marker);
+      }
+      group.addTo(map);
+      liveLayerRef.current = group;
+    })();
+  }, [ready, showLive, livePins]);
+
+  // ---- weather overlay layers (precipitation / temperature) ----
   useEffect(() => {
     if (!ready || !mapInstance.current || !weatherTileQ.data?.enabled) return;
     (async () => {
