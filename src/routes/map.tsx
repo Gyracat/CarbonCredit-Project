@@ -504,6 +504,11 @@ function MapPage() {
             <Toggle on={showFires} onClick={() => setShowFires((v) => !v)} tone="alert">
               <Flame className="size-4" /> Fire heat · {fires.length}
             </Toggle>
+            {livePins.length > 0 && (
+              <Toggle on={showLive} onClick={() => setShowLive((v) => !v)} tone="sky">
+                <Radio className="size-4" /> Carbonmark (live) · {livePins.length}
+              </Toggle>
+            )}
             {weatherTileQ.data?.enabled && (
               <>
                 <Toggle on={showPrecip} onClick={() => setShowPrecip((v) => !v)} tone="sky">
