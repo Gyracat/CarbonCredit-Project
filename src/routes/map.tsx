@@ -5,8 +5,11 @@ import { useServerFn } from "@tanstack/react-start";
 import { getActiveFires } from "@/lib/fire-alerts.functions";
 import { getProjectGeoPoints } from "@/lib/marketplace.functions";
 import { getProjectWeather, getWeatherTileLayer } from "@/lib/weather.functions";
+import { getLiveMarketListings, type LiveListing } from "@/lib/live-market.functions";
+import { centroidFor, jitter } from "@/lib/country-centroids";
+import { CarbonmarkCheckout, type CarbonmarkTarget } from "@/components/carbonmark-checkout";
 import { SiteNav, SiteFooter } from "@/components/landing/site-chrome";
-import { Flame, Leaf, Satellite, MapPin, Layers, Map as MapIcon, Globe2, CloudRain, Thermometer } from "lucide-react";
+import { Flame, Leaf, Satellite, MapPin, Layers, Map as MapIcon, Globe2, CloudRain, Thermometer, Radio } from "lucide-react";
 
 export const Route = createFileRoute("/map")({
   ssr: false,
@@ -81,6 +84,24 @@ function MapPage() {
     staleTime: 10 * 60 * 1000,
   });
 
+  // Real Carbonmark projects (fails soft to []).
+  const liveFetcher = useServerFn(getLiveMarketListings);
+  const liveQ = useQuery<LiveListing[]>({
+    queryKey: ["carbonmark-live-map"],
+    queryFn: () => liveFetcher({ data: { category: "Forestry" } }),
+    staleTime: 30 * 60 * 1000,
+  });
+  const livePins = useMemo(() => {
+    return (liveQ.data ?? [])
+      .map((l) => {
+        const c = centroidFor(l.country);
+        if (!c) return null;
+        const [dy, dx] = jitter(l.key);
+        return { ...l, lat: c[0] + dy, lng: c[1] + dx };
+      })
+      .filter(Boolean) as (LiveListing & { lat: number; lng: number })[];
+  }, [liveQ.data]);
+
   const fires = (fireQ.data?.events ?? []).filter((e) => e.lat !== null && e.lng !== null);
   const projects = projQ.data ?? [];
 
@@ -105,6 +126,8 @@ function MapPage() {
   const [showProjects, setShowProjects] = useState(true);
   const [showPrecip, setShowPrecip] = useState(false);
   const [showTemp, setShowTemp] = useState(false);
+  const [showLive, setShowLive] = useState(false);
+  const [cmTarget, setCmTarget] = useState<CarbonmarkTarget | null>(null);
   const [focusId, setFocusId] = useState<string>("");
 
   const totalCarbon = useMemo(
@@ -119,6 +142,7 @@ function MapPage() {
   const fireLayerRef = useRef<any>(null);
   const fireMarkersRef = useRef<any[]>([]);
   const projLayerRef = useRef<any>(null);
+  const liveLayerRef = useRef<any>(null);
   const precipLayerRef = useRef<any>(null);
   const tempLayerRef = useRef<any>(null);
   const fittedRef = useRef(false);
