@@ -551,6 +551,11 @@ function MapPage() {
               <span className="flex items-center gap-1.5 text-xs text-foreground">
                 <span className="inline-block size-3 rounded-full ring-2 ring-red-500" style={{ background: "#e5e7eb" }} /> Paused (disaster)
               </span>
+              {showLive && (
+                <span className="mt-1 flex items-center gap-1.5 text-xs text-foreground">
+                  <span className="inline-block size-3 rounded-full" style={{ background: "#7c3aed" }} /> Carbonmark (live)
+                </span>
+              )}
               <p className="mt-1 text-[11px] text-muted-foreground">Pin size = carbon volume</p>
             </div>
           </div>
@@ -558,6 +563,8 @@ function MapPage() {
           {/* weather card for focused project */}
           <ProjectWeatherCard focusId={focusId} projects={projects} weather={weatherProjectQ.data} />
         </div>
+
+        {cmTarget && <CarbonmarkCheckout target={cmTarget} onClose={() => setCmTarget(null)} />}
 
         <div className="mt-4 flex flex-wrap items-center gap-4 text-xs text-muted-foreground">
           <LegendBar label="Carbon" colors={["#4ade80", "#a3e635", "#facc15", "#f97316", "#dc2626"]} />
