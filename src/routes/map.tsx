@@ -492,11 +492,22 @@ function MapPage() {
               className="bg-transparent text-sm font-medium text-foreground outline-none"
             >
               <option value="">Jump to project…</option>
-              {projects.map((p) => (
-                <option key={p.id} value={p.id}>
-                  {p.name} · {p.ecosystem}
-                </option>
-              ))}
+              <optgroup label="CarbonMaps projects">
+                {projects.map((p) => (
+                  <option key={p.id} value={p.id}>
+                    {p.name} · {p.ecosystem}
+                  </option>
+                ))}
+              </optgroup>
+              {livePins.length > 0 && (
+                <optgroup label="Carbonmark (live)">
+                  {livePins.map((p) => (
+                    <option key={p.key} value={`cm-${p.key}`}>
+                      {p.name} · {p.country ?? "Global"}
+                    </option>
+                  ))}
+                </optgroup>
+              )}
             </select>
           </div>
 
