@@ -19,6 +19,7 @@ import {
   MapPin,
 } from "lucide-react";
 import { SiteNav, SiteFooter } from "@/components/landing/site-chrome";
+import { VcmLiveIndex } from "@/components/vcm-live-index";
 import {
   getCarbonPriceHistory,
   CARBON_MARKETS,
@@ -111,9 +112,11 @@ function MarketPage() {
             </p>
           </div>
           <span className="inline-flex items-center gap-1.5 rounded-full bg-amber-100 px-3 py-1 text-xs font-semibold text-amber-800">
-            <Database className="size-3.5" /> Demo data · provider-ready
+            <Database className="size-3.5" /> ETS prices: demo · VCM: live
           </span>
         </header>
+
+        <VcmLiveIndex />
 
         <div className="mb-6 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
           {(Object.keys(CARBON_MARKETS) as MarketKey[]).map((key) => (
@@ -215,7 +218,8 @@ function MarketPage() {
         </section>
 
         <div className="mt-4 rounded-xl border border-amber-200 bg-amber-50 px-4 py-3 text-xs text-amber-900">
-          The current chart uses deterministic demo data so the redesigned page works immediately. Replace the adapter in
+          Voluntary-market figures above are live from Carbonmark. The compliance ETS chart below still uses demo data —
+          replace the adapter in
           <span className="mx-1 font-mono">src/lib/carbon-price.functions.ts</span>
           with ICE, EEX, Databento, TGO, or another licensed provider before publishing prices as live.
         </div>
