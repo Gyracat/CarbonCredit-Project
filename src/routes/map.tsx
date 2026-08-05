@@ -428,13 +428,19 @@ function MapPage() {
     })();
   }, [ready, showPrecip, showTemp, weatherTileQ.data]);
 
-  // ---- fly to a selected project ----
+  // ---- fly to a selected project (DB or Carbonmark live) ----
   useEffect(() => {
     if (!ready || !mapInstance.current || !focusId) return;
+    if (focusId.startsWith("cm-")) {
+      const key = focusId.slice(3);
+      const p = livePins.find((x) => x.key === key);
+      if (p) mapInstance.current.flyTo([p.lat, p.lng], 7, { duration: 1.2 });
+      return;
+    }
     const p = projects.find((x) => x.id === focusId);
     if (!p) return;
     mapInstance.current.flyTo([p.lat, p.lng], 9, { duration: 1.2 });
-  }, [focusId, ready, projects]);
+  }, [focusId, ready, projects, livePins]);
 
   return (
     <div className="min-h-screen bg-naturebag">
